@@ -8,6 +8,7 @@ import {
   RiPlayFill,
   RiSoundModuleFill,
 } from 'react-icons/ri'
+import useMediaQuery from '@material-ui/core/useMediaQuery'
 import subsonic from '../subsonic'
 import { play } from './music'
 import { search } from './search'
@@ -16,6 +17,7 @@ export default function Header() {
   const t = useTranslate(),
     history = useHistory(),
     dispatch = useDispatch()
+  const compact = useMediaQuery('(max-width: 800px)')
   const libraries = useSelector((s) => s.library.selectedLibraries)
   const input = useRef()
   const storage = 'ocarine.search.' + localStorage.getItem('username')
@@ -121,7 +123,7 @@ export default function Header() {
             open && rows?.length ? 'oc-option-' + index : undefined
           }
           ref={input}
-          placeholder={t('ocarine.search')}
+          placeholder={t(compact ? 'ra.action.search' : 'ocarine.search')}
           aria-label={t('ocarine.search')}
           value={value}
           onFocus={() => show(true)}

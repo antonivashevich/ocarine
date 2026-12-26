@@ -137,14 +137,26 @@
   padding: 0 9px;
   box-sizing: border-box;
 }
-.oc-nav small {
-  display: block;
-  margin: 23px 15px 10px;
-  font-weight: 700;
-  font-size: 11px;
+.oc-nav-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin: 12px 0 4px;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  color: var(--oc-muted);
+  font: 700 11px system-ui;
   text-transform: uppercase;
-  letter-spacing: 1.6px;
-  opacity: 0.65;
+  letter-spacing: 1.55px;
+  cursor: pointer;
+}
+.oc-nav-toggle:hover {
+  color: var(--oc-text);
+}
+.oc-nav-toggle[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
 }
 .oc-nav a,
 .oc-nav .MuiListItem-root {
@@ -161,7 +173,7 @@
   margin: 15px 8px;
 }
 .oc-home {
-  contain: inline-size;
+  container-type: inline-size;
   padding: 20px clamp(12px, 2.1vw, 38px) 25px;
   min-width: 0;
   width: 100%;
@@ -172,92 +184,203 @@
     15px system-ui,
     sans-serif;
 }
-.oc-hero {
-  position: relative;
-  isolation: isolate;
+.oc-home-head,
+.oc-edit-row,
+.oc-edit-heading,
+.oc-edit-row label,
+.oc-home-head button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.oc-home-head,
+.oc-edit-heading {
+  justify-content: space-between;
+  font-size: clamp(18px, 2vw, 26px);
+  letter-spacing: -0.04em;
+  font-weight: 650;
+}
+.oc-home-head {
+  margin: 0 0 18px;
+}
+.oc-home-head strong {
+  min-width: 0;
   overflow: hidden;
-  border-radius: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.oc-home-head button {
+  background: #141319;
+  border: 1px solid #ffffff20;
+  color: #e4ddfa;
+  flex: none;
+  font: 550 13px system-ui;
+  border-radius: 24px;
+  padding: 9px 15px;
+  cursor: pointer;
+}
+.oc-home-head button:hover {
+  background: var(--oc-selected);
+}
+.oc-edit-row {
+  min-height: 54px;
+}
+.oc-edit-row label {
+  flex: 1;
+  cursor: pointer;
+  font: 500 15px system-ui;
+}
+.oc-edit-row input {
+  accent-color: var(--oc-accent);
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.oc-hero {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
   background:
-    radial-gradient(ellipse at 86% 130%, #b49afe, transparent 58%),
-    linear-gradient(112deg, #30205e, #7248c3);
+    radial-gradient(ellipse at 75% 55%, #522590 0%, transparent 50%),
+    linear-gradient(112deg, #160d2b, #211040 50%, #130c2c);
+  box-shadow: inset 0 0 0 1px #cfb8ff25;
   color: white;
-  padding: clamp(24px, 3vw, 54px);
-  box-shadow: inset 0 0 0 1px #ffffff12;
 }
-.oc-hero strong {
-  color: var(--oc-text);
-  font-size: 14px;
+.oc-intro {
+  padding: clamp(30px, 4cqw, 65px) 5%;
+  position: relative;
 }
-.oc-hero h1 {
-  font-size: clamp(32px, 4.2vw, 72px);
-  line-height: 1.1;
-  letter-spacing: -0.055em;
-  margin: 10px 0;
+.oc-intro strong {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.19em;
+  color: #d5c3ff;
 }
-.oc-hero p {
-  margin: 0 0 25px;
-  opacity: 0.85;
-  width: 56%;
+.oc-intro h1 {
+  font-size: clamp(64px, 9cqw, 116px);
+  line-height: 1.05;
+  font-weight: 750;
+  letter-spacing: -0.065em;
+  margin: 8px 0 12px;
 }
-.oc-hero button {
+.oc-intro p {
+  margin: 0 0 26px;
+  color: #ddd5f1;
+  max-width: min(47%, 390px);
+  line-height: 1.5;
+}
+.oc-intro button {
   display: inline-flex;
   justify-content: center;
   vertical-align: middle;
-  border-radius: 30px;
-  background: var(--oc-lavender);
-  color: #13102a;
-  font-weight: 700;
-  height: 44px;
-  padding: 0 24px 0 18px;
-  gap: 6px;
+  border-radius: 32px;
+  background: #f7f3ff;
+  color: #160c28;
+  font: 700 15px system-ui;
+  height: 48px;
+  padding: 0 25px 0 18px;
+  gap: 7px;
+  border: none;
+  cursor: pointer;
 }
-.oc-hero button + button {
-  background: #ffffff23;
+.oc-intro button + button {
+  background: #fff1;
   color: white;
-  width: 44px;
+  width: 48px;
+  border: 1px solid #ffffff30;
   padding: 0;
   margin-left: 12px;
 }
-.oc-hero button:hover {
-  transform: scale(1.05);
+.oc-intro button:enabled:hover {
+  background: #ded0ff;
+  color: #170b2a;
 }
-.oc-stack {
+.oc-intro button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.oc-sky {
   position: absolute;
-  right: 13%;
-  top: 13%;
-  height: 74%;
-  aspect-ratio: 1;
-  z-index: -1;
+  inset: 0;
+  pointer-events: none;
 }
-.oc-stack img,
-.oc-stack:before {
-  width: 100%;
+.oc-orb {
+  position: absolute;
+  top: 50%;
+  left: 74%;
+  width: min(48%, 440px);
+  height: 111%;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0 14px #bc66ffab) drop-shadow(0 0 40px #753aff99);
+}
+.oc-waves {
+  position: absolute;
+  right: 0;
+  width: 85%;
   height: 100%;
-  position: absolute;
-  object-fit: cover;
-  border-radius: 10px;
-  box-shadow: 0 14px 32px #1d073d70;
-  transform: rotate(-9deg);
+  mask-image: linear-gradient(to right, transparent 15%, black 58%);
+  fill: none;
+  stroke: #ca9bff;
+  stroke-width: 0.7;
+  opacity: 0.5;
 }
-.oc-stack:before {
-  content: '';
-  border-radius: 50%;
-  background:
-    radial-gradient(
-      circle,
-      #190e32 2%,
-      var(--oc-lavender) 2% 25%,
-      transparent 26%
-    ),
-    repeating-radial-gradient(#111019 0 2px, #252431 3px 4px);
-  left: 48%;
-  top: 5%;
+@keyframes oc-breathe {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(0.96) rotate(-5deg);
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.035) rotate(6deg);
+  }
 }
-.oc-stack img:first-child {
-  transform: translate(24%, 2%) rotate(13deg);
+@media (prefers-reduced-motion: no-preference) {
+  .oc-orb {
+    animation: oc-breathe 7s ease-in-out infinite;
+  }
 }
-.oc-stack img:nth-child(2) {
-  transform: translate(12%, 0) rotate(3deg);
+@container (max-width:570px) {
+  .oc-home-head button {
+    font-size: 0;
+    gap: 0;
+    padding: 10px;
+  }
+
+  .oc-hero {
+    text-align: center;
+  }
+  .oc-intro {
+    padding: clamp(174px, 52cqw, 230px) 15px 25px;
+  }
+  .oc-intro strong {
+    justify-content: center;
+    font-size: 10px;
+  }
+  .oc-intro h1 {
+    font-size: 52px;
+    margin: 6px 0;
+  }
+  .oc-intro p {
+    max-width: 290px;
+    font-size: 14px;
+    margin: 0 auto 18px;
+  }
+  .oc-orb {
+    top: clamp(87px, 26cqw, 115px);
+    left: 50%;
+    width: 65%;
+    height: clamp(185px, 57cqw, 252px);
+  }
+  .oc-waves {
+    top: 0;
+    width: 100%;
+    height: 48%;
+    mask-image: none;
+  }
 }
 .oc-home h2 {
   display: flex;
@@ -600,12 +723,6 @@ button.oc-collect:disabled {
   .oc-row.song {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .oc-stack {
-    right: 10%;
-    height: auto;
-    width: 27%;
-    top: 19%;
-  }
   .oc-tools small,
   .oc-shell #react-admin-title {
     display: none;
@@ -656,6 +773,9 @@ button.oc-collect:disabled {
     min-width: 0;
     flex: 1;
   }
+  .oc-search input {
+    font-size: 16px;
+  }
   .oc-search kbd {
     display: none;
   }
@@ -670,7 +790,7 @@ button.oc-collect:disabled {
     gap: 0;
   }
   .oc-home {
-    padding: 10px 4px;
+    padding: 14px 12px;
   }
   .oc-home h2 {
     font-size: 20px;
@@ -681,18 +801,6 @@ button.oc-collect:disabled {
   }
   .oc-row.song {
     grid-template-columns: 1fr;
-  }
-  .oc-hero {
-    padding: 20px;
-  }
-  .oc-hero p {
-    font-size: 13px;
-    width: 67%;
-  }
-  .oc-stack {
-    right: 5%;
-    top: 40%;
-    width: 24%;
   }
   .oc-pick .oc-thumb {
     width: 50px;
@@ -714,10 +822,10 @@ button.oc-collect:disabled {
   color: inherit;
 }
 .oc-shell #main-content:has(.oc-home) {
-  padding-right: 5px;
+  padding-inline: 0;
 }
 
-.oc-nav:not(:has(small)) {
+.oc-nav:not(:has(.oc-nav-toggle)) {
   padding-inline: 0;
 }
 .oc-player .oc-track ul .item {
@@ -895,4 +1003,24 @@ tr:is(:hover, :focus-within) .oc-track-title > button:enabled svg {
   [data-preference='dislike'][aria-pressed='true']
   svg {
   color: var(--oc-dislike);
+}
+
+@media (max-width: 380px) {
+  .oc-search input::placeholder {
+    color: transparent;
+  }
+  .oc-search:focus-within {
+    position: absolute;
+    inset: 10px 8px auto;
+    z-index: 2;
+  }
+  .oc-edit-row {
+    gap: 0;
+  }
+  .oc-edit-row .MuiIconButton-root {
+    padding: 9px;
+  }
+  .oc-edit-row label {
+    font-size: 13px;
+  }
 }

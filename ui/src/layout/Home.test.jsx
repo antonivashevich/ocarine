@@ -123,4 +123,55 @@ describe('Home music cards', () => {
       ),
     )
   })
+  it('starts the available mix from Pulse', async () => {
+    await openHome()
+    fireEvent.click(screen.getByRole('button', { name: 'ocarine.playPulse' }))
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: PLAYER_PLAY_TRACKS,
+        data: { one: track },
+      }),
+    )
+  })
+  it('disables Pulse when there is no music', async () => {
+    provider.getList.mockResolvedValue({ data: [] })
+    render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>,
+    )
+    await screen.findByText('ocarine.empty')
+    expect(
+      screen.getByRole('button', { name: 'ocarine.playPulse' }),
+    ).toBeDisabled()
+  })
+  it('remembers shelf order and visibility only for this listener', async () => {
+    localStorage.setItem('username', 'first')
+    const mount = () =>
+      render(
+        <MemoryRouter>
+          <Home />
+        </MemoryRouter>,
+      )
+    const view = mount()
+    fireEvent.click(await screen.findByText('ocarine.customize'))
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'ocarine.exploreArtists' }),
+    )
+    fireEvent.click(
+      screen.getByRole('button', { name: 'ocarine.up ocarine.new' }),
+    )
+    view.unmount()
+    const again = mount()
+    await screen.findByText('First')
+    expect(screen.queryByText('ocarine.exploreArtists')).toBeNull()
+    expect(screen.getAllByRole('heading', { level: 2 })[0]).toHaveTextContent(
+      'ocarine.new',
+    )
+    again.unmount()
+    localStorage.setItem('username', 'second')
+    mount()
+    expect(await screen.findByText('ocarine.exploreArtists')).toBeVisible()
+    localStorage.clear()
+  })
 })

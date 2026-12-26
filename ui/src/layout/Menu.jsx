@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux'
 import { Divider, makeStyles } from '@material-ui/core'
 import clsx from 'clsx'
 import { useTranslate, MenuItemLink, getResources } from 'react-admin'
-import { RiHome5Line } from 'react-icons/ri'
+import { RiHome5Line, RiArrowDownSLine } from 'react-icons/ri'
 import FavoriteBorderIcon from '@material-ui/icons/FavoriteBorder'
 import ViewListIcon from '@material-ui/icons/ViewList'
 import AlbumIcon from '@material-ui/icons/Album'
@@ -47,6 +47,25 @@ const translatedResourceName = (resource, translate) =>
           })
         : humanize(pluralize(resource.name)),
   })
+
+function NavigationGroup({ open, label, children }) {
+  const [expanded, setExpanded] = useState(true)
+  return (
+    <>
+      {open && (
+        <button
+          className="oc-nav-toggle"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {label}
+          <RiArrowDownSLine size={17} />
+        </button>
+      )}
+      {(!open || expanded) && children}
+    </>
+  )
+}
 
 const Menu = ({ dense = false }) => {
   const open = useSelector((state) => state.admin.ui.sidebarOpen)
@@ -126,45 +145,47 @@ const Menu = ({ dense = false }) => {
         sidebarIsOpen={open}
         activeClassName="oc-active"
       />
-      {open && <small>{translate('ocarine.personal')}</small>}
-      {resources
-        .filter((r) => r.name === 'collection')
-        .map(renderResourceMenuItemLink)}
-      {config.enableFavourites && (
-        <MenuItemLink
-          to="/song/starred"
-          isActive={(_, { pathname }) =>
-            pathname === '/song/starred' ||
-            pathname === '/album/starred' ||
-            pathname === '/artist/starred'
-          }
-          activeClassName={classes.active + ' oc-active'}
-          primaryText={translate('ocarine.favourites')}
-          leftIcon={<FavoriteBorderIcon fontSize={'small'} />}
-          sidebarIsOpen={open}
-          dense={dense}
-        />
-      )}
-      {renderAlbumMenuItemLink('recentlyPlayed', albumLists.recentlyPlayed)}
+      <NavigationGroup open={open} label={translate('ocarine.personal')}>
+        {resources
+          .filter((r) => r.name === 'collection')
+          .map(renderResourceMenuItemLink)}
+        {config.enableFavourites && (
+          <MenuItemLink
+            to="/song/starred"
+            isActive={(_, { pathname }) =>
+              pathname === '/song/starred' ||
+              pathname === '/album/starred' ||
+              pathname === '/artist/starred'
+            }
+            activeClassName={classes.active + ' oc-active'}
+            primaryText={translate('ocarine.favourites')}
+            leftIcon={<FavoriteBorderIcon fontSize={'small'} />}
+            sidebarIsOpen={open}
+            dense={dense}
+          />
+        )}
+        {renderAlbumMenuItemLink('recentlyPlayed', albumLists.recentlyPlayed)}
+      </NavigationGroup>
       <Divider />
-      {open && <small>{translate('ocarine.library')}</small>}
-      {open && <LibrarySelector />}
-      <SubMenu
-        handleToggle={() => handleToggle('menuAlbumList')}
-        isOpen={state.menuAlbumList}
-        sidebarIsOpen={open}
-        name="menu.albumList"
-        icon={<AlbumIcon />}
-        dense={dense}
-      >
-        {Object.keys(albumLists)
-          .filter((k) => !['starred', 'recentlyPlayed'].includes(k))
-          .map((type) => renderAlbumMenuItemLink(type, albumLists[type]))}
-      </SubMenu>
-      {resources
-        .filter((r) => r.name !== 'collection')
-        .filter(subItems(undefined))
-        .map(renderResourceMenuItemLink)}
+      <NavigationGroup open={open} label={translate('ocarine.library')}>
+        {open && <LibrarySelector />}
+        <SubMenu
+          handleToggle={() => handleToggle('menuAlbumList')}
+          isOpen={state.menuAlbumList}
+          sidebarIsOpen={open}
+          name="menu.albumList"
+          icon={<AlbumIcon />}
+          dense={dense}
+        >
+          {Object.keys(albumLists)
+            .filter((k) => !['starred', 'recentlyPlayed'].includes(k))
+            .map((type) => renderAlbumMenuItemLink(type, albumLists[type]))}
+        </SubMenu>
+        {resources
+          .filter((r) => r.name !== 'collection')
+          .filter(subItems(undefined))
+          .map(renderResourceMenuItemLink)}
+      </NavigationGroup>
       {config.devSidebarPlaylists && open ? (
         <>
           <Divider />
