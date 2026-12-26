@@ -1,0 +1,16 @@
+name: ocarine
+services:
+  ocarine:
+    build: .
+    ports:
+      - "127.0.0.1:${OCARINE_PORT:-4534}:4533"
+    volumes:
+      - data:/data
+      - type: bind
+        source: ${OCARINE_MUSIC_DIR:?Set OCARINE_MUSIC_DIR to the mounted NAS directory}
+        target: /music
+        read_only: true
+        bind:
+          create_host_path: false
+volumes:
+  data:

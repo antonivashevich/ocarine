@@ -53,3 +53,17 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before you change code or open a pull re
 - If the change makes any visible change in the UI, add before and after screenshots or a screen recording under "Screenshots / Demos". If you cannot capture them, ask the person to add them.
 - Never make up an issue link or a maintainer agreement. If there is none, ask the person.
 - Keep the PR text short.
+
+## Agent skills
+
+### Issue tracker
+
+Track Ocarine work in GitHub Issues and the private Ocarine 1.0 project. See [issue tracker](docs/agents/issue-tracker.md).
+
+### Triage labels
+
+Use the five standard roles in [triage labels](docs/agents/triage-labels.md).
+
+### Domain docs
+
+Use one [glossary](GLOSSARY.md) and repository-wide records in `docs/adr/`. See [domain docs](docs/agents/domain.md).
