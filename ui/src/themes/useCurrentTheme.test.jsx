@@ -137,7 +137,7 @@ describe('useCurrentTheme', () => {
           </Provider>
         ),
       })
-      expect(document.body.style.backgroundColor).toBe('rgb(14, 14, 20)')
+      expect(document.body.style.backgroundColor).toBe('rgb(0, 0, 0)')
     })
     it('sets body background for light theme', () => {
       renderHook(() => useCurrentTheme(), {

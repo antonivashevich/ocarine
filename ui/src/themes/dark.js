@@ -1,13 +1,18 @@
 import stylesheet from './dark.css.js'
+import { ocarineColors as colors } from './ocarine'
 
 export default {
   themeName: 'Dark',
   palette: {
     primary: {
-      main: '#b69aff',
+      main: colors.accent,
+      light: colors.lavender,
+      contrastText: colors.canvas,
     },
-    secondary: { main: '#63e6c6' },
-    background: { default: '#0e0e14', paper: '#191921' },
+    secondary: { main: colors.lavender, contrastText: colors.canvas },
+    background: { default: colors.canvas, paper: colors.card },
+    text: { primary: colors.text, secondary: colors.muted },
+    action: { selected: colors.selected },
     type: 'dark',
   },
   overrides: {

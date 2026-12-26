@@ -271,7 +271,7 @@
   height: 65%;
 }
 .oc-auth button[type='submit']:has(.oc-signing-in) {
-  background: #70edcd;
+  background: var(--oc-lavender);
   opacity: 1;
 }
 
