@@ -1,3 +1,4 @@
+import { FavouritesSwitch } from '../common/FavouritesSwitch'
 import { useMemo } from 'react'
 import {
   AutocompleteArrayInput,
@@ -11,6 +12,7 @@ import {
   NullableBooleanInput,
   usePermissions,
 } from 'react-admin'
+import { Redirect, useLocation } from 'react-router-dom'
 import { useMediaQuery } from '@material-ui/core'
 import FavoriteIcon from '@material-ui/icons/Favorite'
 import {
@@ -20,9 +22,9 @@ import {
   SongContextMenu,
   SongDatagrid,
   SongInfo,
-  SongTitleField,
   SongSimpleList,
   RatingField,
+  Title,
   useResourceRefresh,
   ArtistLinkField,
   PathField,
@@ -30,10 +32,13 @@ import {
   getStoredPerPage,
 } from '../common'
 import { useDispatch } from 'react-redux'
+import { songLists } from './songLists'
 import { makeStyles } from '@material-ui/core/styles'
 import FavoriteBorderIcon from '@material-ui/icons/FavoriteBorder'
 import { setTrack } from '../actions'
 import { SongListActions } from './SongListActions'
+import { CollectionButton } from '../common/CollectionButton'
+import { TrackTitle } from './TrackTitle'
 import { AlbumLinkField } from './AlbumLinkField'
 import { SongBulkActions, QualityInfo, useSelectedFields } from '../common'
 import config from '../config'
@@ -67,7 +72,7 @@ const useStyles = makeStyles({
   },
 })
 
-const SongFilter = (props) => {
+const SongFilter = ({ favourites, ...props }) => {
   const classes = useStyles()
   const translate = useTranslate()
   const { permissions } = usePermissions()
@@ -119,7 +124,7 @@ const SongFilter = (props) => {
           optionText="tagValue"
         />
       </ReferenceArrayInput>
-      {config.enableFavourites && (
+      {config.enableFavourites && !favourites && (
         <NullableBooleanInput
           source="starred"
           label={<FavoriteIcon fontSize={'small'} />}
@@ -136,6 +141,11 @@ const SongList = (props) => {
   const isXsmall = useMediaQuery((theme) => theme.breakpoints.down('xs'))
   const isDesktop = useMediaQuery((theme) => theme.breakpoints.up('md'))
   useResourceRefresh('song')
+
+  const location = useLocation()
+  const favourites =
+    config.enableFavourites && location.pathname === '/song/starred'
+  const filter = favourites ? { starred: true } : props.filter
 
   const handleRowClick = (id, basePath, record) => {
     dispatch(setTrack(record))
@@ -159,6 +169,14 @@ const SongList = (props) => {
           source="year"
           render={(r) => r.year || ''}
           sortByOrder={'DESC'}
+        />
+      ),
+      createdAt: (
+        <DateField
+          source="addedAt"
+          sortBy="recently_added"
+          label="resources.song.fields.createdAt"
+          showTime
         />
       ),
       quality: isDesktop && <QualityInfo source="quality" sortable={false} />,
@@ -185,14 +203,6 @@ const SongList = (props) => {
       ),
       comment: <TextField source="comment" />,
       path: <PathField source="path" />,
-      createdAt: (
-        <DateField
-          source="addedAt"
-          sortBy="recently_added"
-          label="resources.song.fields.createdAt"
-          showTime
-        />
-      ),
     }
   }, [isDesktop, classes.ratingField])
 
@@ -200,6 +210,10 @@ const SongList = (props) => {
     resource: 'song',
     columns: toggleableFields,
     defaultOff: [
+      'artist',
+      'trackNumber',
+      'playCount',
+      'year',
       'composer',
       'channels',
       'bpm',
@@ -209,19 +223,31 @@ const SongList = (props) => {
       'mood',
       'comment',
       'path',
-      'createdAt',
     ],
   })
 
+  if (favourites && !location.search) {
+    return <Redirect to={`/song/starred?${songLists.starred.params}`} />
+  }
+
   return (
     <>
+      {favourites && <FavouritesSwitch />}
       <List
         {...props}
-        sort={{ field: 'title', order: 'ASC' }}
+        filter={filter}
+        title={
+          favourites ? <Title subTitle="ocarine.favourites" /> : props.title
+        }
+        sort={
+          favourites
+            ? { field: 'starred_at', order: 'DESC' }
+            : { field: 'title', order: 'ASC' }
+        }
         exporter={false}
         bulkActionButtons={<SongBulkActions />}
-        actions={<SongListActions />}
-        filters={<SongFilter />}
+        actions={<SongListActions permanentFilter={filter} />}
+        filters={<SongFilter favourites={favourites} />}
         perPage={getStoredPerPage(
           'song',
           defaultRowsPerPageOptions,
@@ -236,8 +262,9 @@ const SongList = (props) => {
             contextAlwaysVisible={!isDesktop}
             classes={{ row: classes.row }}
           >
-            <SongTitleField source="title" showTrackNumbers={false} />
+            <TrackTitle source="title" addLabel />
             {columns}
+            <CollectionButton sortable={false} addLabel={false} />
             <SongContextMenu
               source={'starred_at'}
               sortByOrder={'DESC'}

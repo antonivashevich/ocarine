@@ -27,7 +27,7 @@ const albumLists = {
   },
   random: {
     icon: <ShuffleIcon />,
-    params: 'sort=random&order=ASC&filter={}',
+    params: 'sort=random&order=ASC&filter={"recommended":true}',
   },
   ...(config.enableFavourites && {
     starred: {
@@ -50,7 +50,8 @@ const albumLists = {
           activeIcon={StarIcon}
         />
       ),
-      params: 'sort=rating&order=DESC&filter={"has_rating":true}',
+      params:
+        'sort=rating&order=DESC&filter={"starred":true,"recommended":true}',
     },
   }),
   recentlyAdded: {

@@ -24,7 +24,7 @@ export const SongListActions = ({
   const isNotSmall = useMediaQuery((theme) => theme.breakpoints.up('sm'))
   return (
     <TopToolbar className={className} {...sanitizeListRestProps(rest)}>
-      <ShuffleAllButton filters={filterValues} />
+      <ShuffleAllButton filters={{ ...filterValues, ...permanentFilter }} />
       {filters &&
         cloneElement(filters, {
           resource,

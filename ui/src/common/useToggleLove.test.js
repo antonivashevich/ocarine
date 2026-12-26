@@ -24,11 +24,21 @@ vi.mock('react-admin', async () => {
 })
 
 describe('useToggleLove', () => {
+  const setPreference = vi.fn().mockResolvedValue({ data: {} })
   let getOne
   beforeEach(() => {
     getOne = vi.fn(() => Promise.resolve())
-    useDataProvider.mockReturnValue({ getOne })
+    useDataProvider.mockReturnValue({ getOne, setPreference })
     vi.clearAllMocks()
+  })
+
+  it('keeps playlist favourites independent of song preferences', async () => {
+    const { result } = renderHook(() => useToggleLove('playlist', { id: 'pl' }))
+    await act(async () => {
+      await result.current[0]()
+    })
+    expect(subsonic.star).toHaveBeenCalledWith('pl')
+    expect(setPreference).not.toHaveBeenCalled()
   })
 
   it('uses mediaFileId when present', async () => {
@@ -37,7 +47,10 @@ describe('useToggleLove', () => {
     await act(async () => {
       await result.current[0]()
     })
-    expect(subsonic.star).toHaveBeenCalledWith('sg-1')
+    expect(setPreference).toHaveBeenCalledWith('song', {
+      id: 'sg-1',
+      state: 'like',
+    })
     expect(getOne).toHaveBeenCalledWith('song', { id: 'sg-1' })
   })
 
@@ -47,7 +60,10 @@ describe('useToggleLove', () => {
     await act(async () => {
       await result.current[0]()
     })
-    expect(subsonic.star).toHaveBeenCalledWith('sg-1')
+    expect(setPreference).toHaveBeenCalledWith('song', {
+      id: 'sg-1',
+      state: 'like',
+    })
     expect(getOne).toHaveBeenCalledWith('song', { id: 'sg-1' })
   })
 
@@ -57,7 +73,10 @@ describe('useToggleLove', () => {
     await act(async () => {
       await result.current[0]()
     })
-    expect(subsonic.unstar).toHaveBeenCalledWith('sg-1')
+    expect(setPreference).toHaveBeenCalledWith('song', {
+      id: 'sg-1',
+      state: 'neutral',
+    })
   })
 
   describe('playlist track scenarios', () => {
@@ -76,7 +95,10 @@ describe('useToggleLove', () => {
       })
 
       // Should star using the media file ID
-      expect(subsonic.star).toHaveBeenCalledWith('sg-1')
+      expect(setPreference).toHaveBeenCalledWith('song', {
+        id: 'sg-1',
+        state: 'like',
+      })
 
       // The row is a position in the playlist, so it cannot be refetched by id:
       // loving can drop the track out of a smart playlist and shift every row up
@@ -104,21 +126,23 @@ describe('useToggleLove', () => {
         await result.current[0]()
       })
 
-      expect(subsonic.unstar).toHaveBeenCalledWith('sg-10')
+      expect(setPreference).toHaveBeenCalledWith('song', {
+        id: 'sg-10',
+        state: 'neutral',
+      })
       expect(mockRefresh).toHaveBeenCalled()
     })
 
-    it('only refreshes original resource when no mediaFileId present', async () => {
+    it('refreshes recommendations and the original song', async () => {
       const record = { id: 'sg-1', starred: false }
       const { result } = renderHook(() => useToggleLove('song', record))
       await act(async () => {
         await result.current[0]()
       })
 
-      // Should only refresh the original resource (song), without reloading the list
       expect(getOne).toHaveBeenCalledTimes(1)
       expect(getOne).toHaveBeenCalledWith('song', { id: 'sg-1' })
-      expect(mockRefresh).not.toHaveBeenCalled()
+      expect(mockRefresh).toHaveBeenCalled()
     })
 
     it('does not include playlist_id filter for non-playlist resources', async () => {

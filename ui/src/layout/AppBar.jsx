@@ -1,3 +1,4 @@
+import Header from './Header'
 import React, { createElement, forwardRef, Fragment } from 'react'
 import {
   AppBar as RAAppBar,
@@ -159,7 +160,9 @@ const CustomUserMenu = ({ onClick, ...rest }) => {
 }
 
 const AppBar = (props) => (
-  <RAAppBar {...props} container={Fragment} userMenu={<CustomUserMenu />} />
+  <RAAppBar {...props} container={Fragment} userMenu={<CustomUserMenu />}>
+    <Header />
+  </RAAppBar>
 )
 
 export default AppBar

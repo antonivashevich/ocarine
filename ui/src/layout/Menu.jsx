@@ -3,6 +3,8 @@ import { useSelector } from 'react-redux'
 import { Divider, makeStyles } from '@material-ui/core'
 import clsx from 'clsx'
 import { useTranslate, MenuItemLink, getResources } from 'react-admin'
+import { RiHome5Line } from 'react-icons/ri'
+import FavoriteBorderIcon from '@material-ui/icons/FavoriteBorder'
 import ViewListIcon from '@material-ui/icons/ViewList'
 import AlbumIcon from '@material-ui/icons/Album'
 import SubMenu from './SubMenu'
@@ -55,7 +57,7 @@ const Menu = ({ dense = false }) => {
 
   // TODO State is not persisted in mobile when you close the sidebar menu. Move to redux?
   const [state, setState] = useState({
-    menuAlbumList: true,
+    menuAlbumList: false,
     menuPlaylists: true,
     menuSharedPlaylists: true,
   })
@@ -68,7 +70,11 @@ const Menu = ({ dense = false }) => {
     <MenuItemLink
       key={resource.name}
       to={`/${resource.name}`}
-      activeClassName={classes.active}
+      exact={resource.name === 'song'}
+      isActive={(match, { pathname }) =>
+        Boolean(match) && pathname !== '/artist/starred'
+      }
+      activeClassName={classes.active + ' oc-active'}
       primaryText={translatedResourceName(resource, translate)}
       leftIcon={resource.icon || <ViewListIcon />}
       sidebarIsOpen={open}
@@ -92,7 +98,7 @@ const Menu = ({ dense = false }) => {
       <MenuItemLink
         key={albumListAddress}
         to={albumListAddress}
-        activeClassName={classes.active}
+        activeClassName={classes.active + ' oc-active'}
         primaryText={name}
         leftIcon={al.icon || <ViewListIcon />}
         sidebarIsOpen={open}
@@ -107,11 +113,41 @@ const Menu = ({ dense = false }) => {
 
   return (
     <div
-      className={clsx(classes.root, {
+      className={clsx('oc-nav', classes.root, {
         [classes.open]: open,
         [classes.closed]: !open,
       })}
     >
+      <MenuItemLink
+        to="/"
+        exact
+        primaryText={translate('ocarine.home')}
+        leftIcon={<RiHome5Line size={23} />}
+        sidebarIsOpen={open}
+        activeClassName="oc-active"
+      />
+      {open && <small>{translate('ocarine.personal')}</small>}
+      {resources
+        .filter((r) => r.name === 'collection')
+        .map(renderResourceMenuItemLink)}
+      {config.enableFavourites && (
+        <MenuItemLink
+          to="/song/starred"
+          isActive={(_, { pathname }) =>
+            pathname === '/song/starred' ||
+            pathname === '/album/starred' ||
+            pathname === '/artist/starred'
+          }
+          activeClassName={classes.active + ' oc-active'}
+          primaryText={translate('ocarine.favourites')}
+          leftIcon={<FavoriteBorderIcon fontSize={'small'} />}
+          sidebarIsOpen={open}
+          dense={dense}
+        />
+      )}
+      {renderAlbumMenuItemLink('recentlyPlayed', albumLists.recentlyPlayed)}
+      <Divider />
+      {open && <small>{translate('ocarine.library')}</small>}
       {open && <LibrarySelector />}
       <SubMenu
         handleToggle={() => handleToggle('menuAlbumList')}
@@ -121,11 +157,14 @@ const Menu = ({ dense = false }) => {
         icon={<AlbumIcon />}
         dense={dense}
       >
-        {Object.keys(albumLists).map((type) =>
-          renderAlbumMenuItemLink(type, albumLists[type]),
-        )}
+        {Object.keys(albumLists)
+          .filter((k) => !['starred', 'recentlyPlayed'].includes(k))
+          .map((type) => renderAlbumMenuItemLink(type, albumLists[type]))}
       </SubMenu>
-      {resources.filter(subItems(undefined)).map(renderResourceMenuItemLink)}
+      {resources
+        .filter((r) => r.name !== 'collection')
+        .filter(subItems(undefined))
+        .map(renderResourceMenuItemLink)}
       {config.devSidebarPlaylists && open ? (
         <>
           <Divider />

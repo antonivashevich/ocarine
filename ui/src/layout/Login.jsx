@@ -1,4 +1,8 @@
 import React, { useState, useCallback, useEffect } from 'react'
+import { FaApple } from 'react-icons/fa'
+import { FcGoogle } from 'react-icons/fc'
+import { RiSoundModuleFill } from 'react-icons/ri'
+import './Login.css'
 import PropTypes from 'prop-types'
 import { Field, Form } from 'react-final-form'
 import { useDispatch } from 'react-redux'
@@ -23,6 +27,7 @@ import Logo from '../icons/android-icon-192x192.png'
 import Notification from './Notification'
 import useCurrentTheme from '../themes/useCurrentTheme'
 import config from '../config'
+import { baseUrl } from '../utils/urls'
 import { clearQueue } from '../actions'
 import { INSIGHTS_DOC_URL } from '../consts.js'
 
@@ -97,94 +102,346 @@ const renderInput = ({
   meta: { touched, error } = {},
   input: { ...inputProps },
   ...props
-}) => (
-  <TextField
-    error={!!(touched && error)}
-    inputProps={{
-      // mobile keyboards: suppress capitalization and correction for login related fields
-      autocapitalize: 'none',
-      autocorrect: 'off',
-      ...inputProps,
-    }}
-    helperText={touched && error}
-    {...props}
-    fullWidth
-  />
+}) => {
+  const visibleError = touched && error
+  return (
+    <TextField
+      error={!!visibleError}
+      inputProps={{
+        // mobile keyboards: suppress capitalization and correction for login related fields
+        autoCapitalize: 'none',
+        autoCorrect: 'off',
+        ...inputProps,
+      }}
+      helperText={visibleError}
+      {...props}
+      fullWidth
+    />
+  )
+}
+
+const AuthPanel = ({ title, children }) => (
+  <div className="oc-auth-panel">
+    <RiSoundModuleFill className="oc-mark" role="img" aria-label="Ocarine" />
+    <h1>{title}</h1>
+    {children}
+  </div>
 )
 
-const FormLogin = ({ loading, handleSubmit, validate }) => {
+const EmailRegistration = ({ onCancel, onLogin, loading }) => {
   const translate = useTranslate()
-  const classes = useStyles()
+  const [email, setEmail] = useState('')
+  const [sent, setSent] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [remaining, setRemaining] = useState(0)
+  const disabled = busy || loading
+
+  useEffect(() => {
+    if (!remaining) return
+    const timer = setTimeout(() => setRemaining(remaining - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [remaining])
+
+  const submit = async (verify, fields) => {
+    const address = email.trim().toLowerCase()
+    const body = { email: address }
+    if (verify) {
+      body.code = fields.get('code')
+      body.password = fields.get('password')
+      if (body.password !== fields.get('confirmPassword')) {
+        setError('ra.validation.passwordDoesNotMatch')
+        return
+      }
+    }
+    setBusy(true)
+    setError('')
+    try {
+      const response = await fetch(
+        baseUrl('/auth/register/' + (verify ? 'verify' : 'code')),
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+      )
+      if (!response.ok) {
+        const messages = {
+          400: verify ? 'registration_password' : 'registration_address',
+          401: 'registration_invalid',
+          409: 'registration_exists',
+          429: 'registration_limit',
+        }
+        setError(
+          'ra.auth.' + (messages[response.status] || 'registration_failed'),
+        )
+      } else if (verify) {
+        onCancel()
+        onLogin({ username: address, password: body.password })
+      } else {
+        setEmail(address)
+        setSent(true)
+        setRemaining(60)
+      }
+    } catch {
+      setError('errors.network_error')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
-    <Form
-      onSubmit={handleSubmit}
-      validate={validate}
-      render={({ handleSubmit }) => (
-        <form onSubmit={handleSubmit} noValidate>
-          <div className={classes.main}>
-            <Card className={classes.card}>
-              <div className={classes.avatar}>
-                <img src={Logo} className={classes.icon} alt={'logo'} />
-              </div>
-              <div className={classes.systemName}>
-                <a
-                  href="https://www.navidrome.org"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={classes.systemNameLink}
-                >
-                  Navidrome
-                </a>
-              </div>
-              {config.welcomeMessage && (
-                <div
-                  className={classes.welcome}
-                  // Use dangerouslySetInnerHTML to allow admins to configure
-                  // whatever content they want
-                  dangerouslySetInnerHTML={{ __html: config.welcomeMessage }}
-                />
-              )}
-              <div className={classes.form}>
-                <div className={classes.input}>
-                  <Field
-                    autoFocus
-                    name="username"
-                    component={renderInput}
-                    label={translate('ra.auth.username')}
-                    disabled={loading}
-                    spellCheck={false}
-                  />
-                </div>
-                <div className={classes.input}>
-                  <Field
-                    name="password"
-                    component={renderInput}
-                    label={translate('ra.auth.password')}
-                    type="password"
-                    disabled={loading}
-                  />
-                </div>
-              </div>
-              <CardActions className={classes.actions}>
-                <Button
-                  variant="contained"
-                  type="submit"
-                  color="primary"
-                  disabled={loading}
-                  className={classes.button}
-                  fullWidth
-                >
-                  {loading && <CircularProgress size={25} thickness={2} />}
-                  {translate('ra.auth.sign_in')}
-                </Button>
-              </CardActions>
-            </Card>
-            <Notification />
-          </div>
-        </form>
+    <AuthPanel key={sent} title={translate('ra.auth.registration_start')}>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          submit(sent, new FormData(event.currentTarget))
+        }}
+      >
+        <div role="status">
+          {translate(
+            sent ? 'ra.auth.registration_sent' : 'ra.auth.registration_intro',
+          )}
+        </div>
+        <label>
+          {translate('ra.auth.registration_email')}
+          <input
+            required
+            type="email"
+            autoComplete="email"
+            name="email"
+            value={email}
+            disabled={disabled || sent}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </label>
+        {sent && (
+          <>
+            <label>
+              {translate('ra.auth.registration_code')}
+              <input
+                required
+                autoFocus
+                name="code"
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                pattern="[0-9]{6}"
+                maxLength={6}
+              />
+            </label>
+            <label>
+              {translate('ra.auth.password')}
+              <input
+                required
+                type="password"
+                autoComplete="new-password"
+                name="password"
+                minLength={12}
+                aria-describedby="password-hint"
+              />
+            </label>
+            <small id="password-hint">
+              {translate('ra.auth.registration_password')}
+            </small>
+            <label>
+              {translate('ra.auth.confirmPassword')}
+              <input
+                required
+                type="password"
+                autoComplete="new-password"
+                name="confirmPassword"
+              />
+            </label>
+          </>
+        )}
+        {error && <div role="alert">{translate(error)}</div>}
+        <button type="submit" disabled={disabled}>
+          {translate(
+            sent
+              ? 'ra.auth.registration_activate'
+              : 'ra.auth.registration_send',
+          )}
+        </button>
+        {sent && (
+          <button
+            type="button"
+            disabled={disabled || remaining > 0}
+            onClick={() => submit(false)}
+          >
+            {translate('ra.auth.registration_resend')}
+            {remaining > 0 && ` (${remaining})`}
+          </button>
+        )}
+        <button type="button" disabled={disabled} onClick={onCancel}>
+          {translate('ra.auth.registration_back')}
+        </button>
+      </form>
+    </AuthPanel>
+  )
+}
+
+const FormLogin = ({ loading, handleSubmit }) => {
+  const [step, setStep] = useState('account')
+  const [username, setUsername] = useState('')
+  const [error, setError] = useState(false)
+  const translate = useTranslate()
+  const passwordStep = step === 'password'
+
+  const changeStep = (next) => {
+    setError(false)
+    setStep(next)
+  }
+
+  const submit = (event) => {
+    event.preventDefault()
+    if (loading) return
+    const fields = new FormData(event.currentTarget)
+    if (!passwordStep) {
+      const account = fields.get('username').trim()
+      if (!account) return setError(true)
+      setUsername(account)
+      changeStep('password')
+      return
+    }
+    const password = fields.get('password')
+    if (!password) return setError(true)
+    handleSubmit({ username, password })
+  }
+
+  if (step === 'register') {
+    return (
+      <EmailRegistration
+        onCancel={() => changeStep('account')}
+        onLogin={handleSubmit}
+        loading={loading}
+      />
+    )
+  }
+
+  return (
+    <AuthPanel
+      key={step}
+      title={translate(
+        passwordStep ? 'ra.auth.sign_in' : 'ra.auth.welcome_back',
       )}
-    />
+    >
+      {!passwordStep && config.welcomeMessage && (
+        <div dangerouslySetInnerHTML={{ __html: config.welcomeMessage }} />
+      )}
+      <form onSubmit={submit} noValidate>
+        {passwordStep ? (
+          <>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => changeStep('account')}
+            >
+              {username} · {translate('ra.auth.change_account')}
+            </button>
+            <input
+              type="hidden"
+              name="username"
+              autoComplete="username"
+              value={username}
+            />
+            <label>
+              {translate('ra.auth.password')}
+              <input
+                autoFocus
+                required
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                disabled={loading}
+                aria-invalid={error}
+                onChange={() => setError(false)}
+              />
+            </label>
+          </>
+        ) : (
+          <label>
+            {translate(
+              config.emailRegistration
+                ? 'ra.auth.username_or_email'
+                : 'ra.auth.username',
+            )}
+            <input
+              required
+              name="username"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              value={username}
+              disabled={loading}
+              aria-invalid={error}
+              onChange={(event) => {
+                setUsername(event.target.value)
+                setError(false)
+              }}
+            />
+          </label>
+        )}
+        {error && <div role="alert">{translate('ra.validation.required')}</div>}
+        <button type="submit" disabled={loading}>
+          {loading ? (
+            <span
+              className="oc-signing-in"
+              role="status"
+              aria-label={translate('ra.auth.sign_in')}
+            >
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+            </span>
+          ) : (
+            translate(passwordStep ? 'ra.auth.sign_in' : 'ra.auth.continue')
+          )}
+        </button>
+      </form>
+      {!passwordStep && (
+        <>
+          {config.socialError && (
+            <div role="alert">
+              {config.socialSubject
+                ? translate('ra.auth.social_unlinked', {
+                    subject: config.socialSubject,
+                  })
+                : translate('ra.auth.sign_in_error')}
+            </div>
+          )}
+          {!!config.socialProviders?.length && (
+            <div className="oc-providers">
+              <span>{translate('ra.auth.or')}</span>
+              {config.socialProviders.map((provider) => {
+                const Icon = provider === 'google' ? FcGoogle : FaApple
+                return (
+                  <a key={provider} href={baseUrl(`/auth/${provider}/start`)}>
+                    <Icon aria-hidden="true" size={22} />
+                    {translate(`ra.auth.sign_in_${provider}`)}
+                  </a>
+                )
+              })}
+            </div>
+          )}
+          {config.emailRegistration && (
+            <div className="oc-register">
+              {translate('ra.auth.no_account')}
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => changeStep('register')}
+              >
+                {translate('ra.auth.registration_start')}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+      <Notification />
+    </AuthPanel>
   )
 }
 
@@ -398,11 +655,9 @@ const Login = ({ location }) => {
     )
   }
   return (
-    <FormLogin
-      handleSubmit={handleSubmit}
-      validate={validateLogin}
-      loading={loading}
-    />
+    <main className="oc-auth">
+      <FormLogin handleSubmit={handleSubmit} loading={loading} />
+    </main>
   )
 }
 

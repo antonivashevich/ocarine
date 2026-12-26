@@ -36,7 +36,28 @@ export const processSongsForPlayback = (songs) => {
   return { songData, ids }
 }
 
-export const playSimilar = async (dispatch, notify, id, options = {}) => {
+export const recommendedSongs = async (provider, songs) => {
+  if (!songs.length) return []
+  const { data } = await provider.getList('song', {
+    filter: {
+      id: songs.map((song) => song.id),
+      recommended: true,
+      missing: false,
+    },
+    pagination: { page: 1, perPage: songs.length },
+    sort: { field: 'title', order: 'ASC' },
+  })
+  const allowed = new Set(data.map((song) => song.id))
+  return songs.filter((song) => allowed.has(song.id))
+}
+
+export const playSimilar = async (
+  dataProvider,
+  dispatch,
+  notify,
+  id,
+  options = {},
+) => {
   const { seedRecord = null, shuffle = false } = options
 
   const res = await subsonic.getSimilarSongs2(id, 100)
@@ -48,29 +69,28 @@ export const playSimilar = async (dispatch, notify, id, options = {}) => {
     )
   }
 
-  let songs = data.similarSongs2?.song || []
+  const seedId = seedRecord?.mediaFileId || seedRecord?.id
+  const candidates = data.similarSongs2?.song || []
+  let songs = await recommendedSongs(
+    dataProvider,
+    seedRecord
+      ? [
+          { ...seedRecord, id: seedId },
+          ...candidates.filter((song) => song.id !== seedId),
+        ]
+      : candidates,
+  )
+  const includeSeed = seedRecord && songs[0]?.id === seedId
 
-  // Randomize similar songs if requested
-  if (shuffle) {
-    songs = shuffleArray(songs)
-  }
-
-  // If no similar songs found and no seed, show warning
-  if (!songs.length && !seedRecord) {
+  if (!songs.length) {
     notify('message.noSimilarSongsFound', 'warning')
     return
   }
-
-  const { songData, ids } = processSongsForPlayback(songs)
-
-  // Prepend seed song if provided
-  if (seedRecord) {
-    const seedId = seedRecord.mediaFileId || seedRecord.id
-    // Remove seed from similar songs if it appears there
-    const filteredIds = ids.filter((songId) => songId !== seedId)
-    songData[seedId] = mapReplayGain(seedRecord)
-    dispatch(playTracks(songData, [seedId, ...filteredIds]))
-  } else {
-    dispatch(playTracks(songData, ids))
+  if (shuffle) {
+    songs = includeSeed
+      ? [songs[0], ...shuffleArray(songs.slice(1))]
+      : shuffleArray(songs)
   }
+  const { songData, ids } = processSongsForPlayback(songs)
+  dispatch(playTracks(songData, ids))
 }

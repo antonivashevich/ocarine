@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { useHistory } from 'react-router-dom'
+import { FavouritesSwitch } from '../common/FavouritesSwitch'
+import { Redirect, useHistory, useLocation } from 'react-router-dom'
 import {
   Datagrid,
   DatagridBody,
@@ -24,6 +25,7 @@ import {
   ArtistContextMenu,
   ArtworkAvatar,
   List,
+  Title,
   useGetHandleArtistClick,
   RatingField,
   useSelectedFields,
@@ -67,7 +69,7 @@ const useStyles = makeStyles({
   },
 })
 
-const ArtistFilter = (props) => {
+const ArtistFilter = ({ favourites, ...props }) => {
   const translate = useTranslate()
   const { permissions } = usePermissions()
   const isAdmin = permissions === 'admin'
@@ -86,7 +88,7 @@ const ArtistFilter = (props) => {
     <Filter {...props} variant={'outlined'}>
       <SearchInput id="search" source="name" alwaysOn />
       <SelectInput source="role" choices={roles} alwaysOn />
-      {config.enableFavourites && (
+      {config.enableFavourites && !favourites && (
         <NullableBooleanInput
           source="starred"
           label={<FavoriteIcon fontSize={'small'} />}
@@ -206,15 +208,32 @@ const ArtistListView = ({ hasShow, hasEdit, hasList, width, ...rest }) => {
 }
 
 const ArtistList = (props) => {
+  const { pathname, search } = useLocation()
+  const favourites = config.enableFavourites && pathname === '/artist/starred'
+  if (favourites && !search) {
+    return (
+      <Redirect to="/artist/starred?sort=starred_at&order=DESC&filter={}" />
+    )
+  }
+
   return (
     <>
+      {favourites && <FavouritesSwitch />}
       <List
         {...props}
-        sort={{ field: 'name', order: 'ASC' }}
+        {...(favourites && {
+          title: <Title subTitle="ocarine.favourites" />,
+          filter: { starred: true },
+        })}
+        sort={
+          favourites
+            ? { field: 'starred_at', order: 'DESC' }
+            : { field: 'name', order: 'ASC' }
+        }
         exporter={false}
         bulkActionButtons={false}
-        filters={<ArtistFilter />}
-        filterDefaultValues={{ role: 'albumartist' }}
+        filters={<ArtistFilter favourites={favourites} />}
+        filterDefaultValues={favourites ? {} : { role: 'albumartist' }}
         actions={<ArtistListActions />}
       >
         <ArtistListView {...props} />

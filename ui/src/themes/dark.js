@@ -1,13 +1,13 @@
-import blue from '@material-ui/core/colors/blue'
 import stylesheet from './dark.css.js'
 
 export default {
   themeName: 'Dark',
   palette: {
     primary: {
-      main: '#90caf9',
+      main: '#b69aff',
     },
-    secondary: blue,
+    secondary: { main: '#63e6c6' },
+    background: { default: '#0e0e14', paper: '#191921' },
     type: 'dark',
   },
   overrides: {

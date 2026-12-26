@@ -1,3 +1,4 @@
+import { FavouritesSwitch } from '../common/FavouritesSwitch'
 import { cloneElement, useRef } from 'react'
 import { useSelector } from 'react-redux'
 import { Redirect, useLocation } from 'react-router-dom'
@@ -59,7 +60,7 @@ const useStyles = makeStyles({
 const formatReleaseType = (record) =>
   record?.tagValue ? humanize(record?.tagValue) : '-- None --'
 
-const AlbumFilter = (props) => {
+const AlbumFilter = ({ favourites, ...props }) => {
   const classes = useStyles()
   const translate = useTranslate()
   const { permissions } = usePermissions()
@@ -165,7 +166,7 @@ const AlbumFilter = (props) => {
       <NullableBooleanInput source="compilation" />
       <NullableBooleanInput source="played" defaultValue={false} />
       <NumberInput source="year" />
-      {config.enableFavourites && (
+      {config.enableFavourites && !favourites && (
         <NullableBooleanInput
           source="starred"
           label={<FavoriteIcon fontSize={'small'} />}
@@ -215,6 +216,8 @@ const AlbumList = (props) => {
     .replace(/^\/album/, '')
     .replace(/^\//, '')
 
+  const favourites = config.enableFavourites && albumListType === 'starred'
+
   // Workaround to force album columns to appear the first time.
   // See https://github.com/navidrome/navidrome/pull/923#issuecomment-833004842
   // TODO: Find a better solution
@@ -252,13 +255,14 @@ const AlbumList = (props) => {
 
   return (
     <>
+      {favourites && <FavouritesSwitch />}
       <List
         {...props}
         exporter={false}
         bulkActionButtons={false}
-        filter={{ seed }}
+        filter={favourites ? { seed, starred: true } : { seed }}
         actions={<AlbumListActions />}
-        filters={<AlbumFilter />}
+        filters={<AlbumFilter favourites={favourites} />}
         perPage={perPage}
         pagination={
           <AlbumListPagination
@@ -268,7 +272,13 @@ const AlbumList = (props) => {
             shownSeed={shownSeed}
           />
         }
-        title={<AlbumListTitle albumListType={albumListType} />}
+        title={
+          favourites ? (
+            <Title subTitle="ocarine.favourites" />
+          ) : (
+            <AlbumListTitle albumListType={albumListType} />
+          )
+        }
       >
         <ScrollRestorer>
           {albumView.grid ? (

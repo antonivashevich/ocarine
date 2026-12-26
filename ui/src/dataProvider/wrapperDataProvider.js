@@ -224,6 +224,19 @@ const wrapperDataProvider = {
       method: 'POST',
       body: JSON.stringify(data),
     }),
+  setPreference: (resource, { id, state }) =>
+    fetchData(
+      `${REST_URL}/preference/${resource}/${encodeURIComponent(id)}/${state}`,
+      { method: 'PUT' },
+    ),
+  collectionStatus: (songId) =>
+    fetchData(
+      `${REST_URL}/song?collected=true&id=${encodeURIComponent(songId)}`,
+    ),
+  setCollected: (songId, collected) =>
+    fetchData(`${REST_URL}/collection/${encodeURIComponent(songId)}`, {
+      method: collected ? 'PUT' : 'DELETE',
+    }),
   getPlaylists: (songId) => fetchData(`${REST_URL}/song/${songId}/playlists`),
   lookupQuickConnect: (code) =>
     fetchData(`${REST_URL}/quickconnect?code=${encodeURIComponent(code)}`),

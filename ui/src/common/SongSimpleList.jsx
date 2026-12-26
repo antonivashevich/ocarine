@@ -10,6 +10,7 @@ import { sanitizeListRestProps } from 'react-admin'
 import { DurationField, SongContextMenu, RatingField } from './index'
 import { setTrack } from '../actions'
 import { useDispatch } from 'react-redux'
+import { CollectionButton } from './CollectionButton'
 import config from '../config'
 
 const useStyles = makeStyles(
@@ -20,10 +21,10 @@ const useStyles = makeStyles(
     },
     listItem: {
       padding: '10px',
+      '&&': { paddingRight: 138 },
     },
     title: {
-      paddingRight: '10px',
-      width: '80%',
+      overflowWrap: 'anywhere',
     },
     secondary: {
       marginTop: '-3px',
@@ -103,6 +104,7 @@ export const SongSimpleList = ({
                   />
                   <ListItemSecondaryAction className={classes.rightIcon}>
                     <ListItemIcon>
+                      <CollectionButton record={data[id]} />
                       <SongContextMenu record={data[id]} visible={true} />
                     </ListItemIcon>
                   </ListItemSecondaryAction>

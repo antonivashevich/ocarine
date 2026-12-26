@@ -2,6 +2,7 @@ package nativeapi
 
 import (
 	"context"
+	"errors"
 	"mime"
 	"net/http"
 	"strconv"
@@ -70,6 +71,9 @@ func (api *Router) routes() http.Handler {
 		r.Use(server.UpdateLastAccessMiddleware(api.ds))
 		rx(r, "/user", api.users.Repository(), true)
 		rx(r, "/song", api.ds.MediaFile(), false)
+		r.Put("/preference/{resource}/{id}/{state}", api.changePreference)
+		r.Put("/collection/{id}", api.changeCollection)
+		r.Delete("/collection/{id}", api.changeCollection)
 		rx(r, "/album", api.ds.Album(), false)
 		api.addArtistRoute(r)
 		rx(r, "/genre", api.ds.Genre(), false)
@@ -259,4 +263,65 @@ func adminOnlyMiddleware(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+func (api *Router) changeCollection(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	collected := r.Method == http.MethodPut
+	err := api.ds.MediaFile().SetCollected(r.Context(), id, collected)
+	switch {
+	case errors.Is(err, model.ErrNotFound):
+		http.NotFound(w, r)
+	case err != nil:
+		http.Error(w, http.StatusText(500), 500)
+	default:
+		_ = rest.RespondWithJSON(w, http.StatusOK, map[string]any{"id": id, "collected": collected})
+	}
+}
+
+func (api *Router) changePreference(w http.ResponseWriter, r *http.Request) {
+	resource, id := chi.URLParam(r, "resource"), chi.URLParam(r, "id")
+	rating, ok := map[string]int{"dislike": 1, "neutral": 0, "like": 5}[chi.URLParam(r, "state")]
+	if !ok {
+		http.Error(w, "Invalid preference", http.StatusBadRequest)
+		return
+	}
+	err := api.ds.WithTxRetry(r.Context(), func(ctx context.Context, tx model.DataStore) error {
+		var repo model.AnnotatedRepository
+		var err error
+		switch resource {
+		case "song":
+			repo = tx.MediaFile()
+			_, err = tx.MediaFile().Get(ctx, id)
+		case "album":
+			repo = tx.Album()
+			_, err = tx.Album().Get(ctx, id)
+		case "artist":
+			repo = tx.Artist()
+			_, err = tx.Artist().Get(ctx, id)
+		default:
+			return model.ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if err := repo.SetRating(ctx, rating, id); err != nil {
+			return err
+		}
+		if err := repo.SetStar(ctx, rating == 5, id); err != nil {
+			return err
+		}
+		if rating == 5 {
+			return tx.MediaFile().CollectTracks(ctx, resource, id)
+		}
+		return nil
+	})
+	switch {
+	case errors.Is(err, model.ErrNotFound):
+		http.NotFound(w, r)
+	case err != nil:
+		http.Error(w, http.StatusText(500), 500)
+	default:
+		_ = rest.RespondWithJSON(w, http.StatusOK, map[string]any{"id": id, "rating": rating, "starred": rating == 5})
+	}
 }

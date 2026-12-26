@@ -26,14 +26,14 @@ export const useToggleLove = (resource, record = {}) => {
       ? { resource: 'song', params: { id: record.mediaFileId } }
       : { resource, params: { id: record.id } }
 
-    dataProvider
+    return dataProvider
       .getOne(target.resource, target.params)
       .catch((e) => {
         // eslint-disable-next-line no-console
         console.log('Error encountered: ' + e)
       })
       .finally(() => {
-        if (isPlaylistTrack) {
+        if (resource !== 'playlist') {
           refresh()
         }
         if (mountedRef.current) {
@@ -42,22 +42,29 @@ export const useToggleLove = (resource, record = {}) => {
       })
   }, [dataProvider, record.mediaFileId, record.id, refresh, resource])
 
-  const toggleLove = () => {
-    const toggle = record.starred ? subsonic.unstar : subsonic.star
+  const toggleLove = async (choice = 'like') => {
     const id = record.mediaFileId || record.id
-
+    if (!id || loading) return
     setLoading(true)
-    toggle(id)
-      .then(refreshRecord)
-      .catch((e) => {
-        // eslint-disable-next-line no-console
-        console.log('Error toggling love: ', e)
-        notify('ra.page.error', 'warning')
-        if (mountedRef.current) {
-          setLoading(false)
-        }
-      })
+    try {
+      if (resource === 'playlist' && !record.mediaFileId) {
+        await (record.starred ? subsonic.unstar(id) : subsonic.star(id))
+      } else {
+        const state = preferenceOf(record) === choice ? 'neutral' : choice
+        await dataProvider.setPreference(
+          record.mediaFileId ? 'song' : resource,
+          { id, state },
+        )
+      }
+      await refreshRecord()
+    } catch {
+      notify('ra.page.error', 'warning')
+      if (mountedRef.current) setLoading(false)
+    }
   }
 
   return [toggleLove, loading]
 }
+
+export const preferenceOf = (record) =>
+  record.starred ? 'like' : record.rating === 1 ? 'dislike' : 'neutral'

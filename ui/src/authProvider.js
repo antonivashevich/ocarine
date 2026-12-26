@@ -4,9 +4,12 @@ import config from './config'
 
 // config sent from server may contain authentication info, for example when the user is authenticated
 // by a reverse proxy request header
-if (config.auth) {
+if (config.auth || config.socialAuth) {
   try {
-    storeAuthenticationInfo(config.auth)
+    if (config.socialAuth) {
+      localStorage.removeItem('avatar')
+    }
+    storeAuthenticationInfo(config.auth || config.socialAuth)
   } catch (e) {
     // eslint-disable-next-line no-console
     console.log(e)

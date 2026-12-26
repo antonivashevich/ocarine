@@ -52,7 +52,11 @@ const ArtistSimpleList = ({
                     <ArtworkAvatar record={data[id]} />
                   </ListItemAvatar>
                   <ListItemText
-                    style={{ marginLeft: '8px' }}
+                    style={{
+                      marginLeft: '8px',
+                      marginRight: '64px',
+                      overflowWrap: 'anywhere',
+                    }}
                     primary={
                       <>
                         <div className={classes.title}>{data[id].name}</div>

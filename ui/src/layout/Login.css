@@ -1,0 +1,300 @@
+.oc-auth {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 48px 24px;
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: #0c0819;
+  color: #fff;
+  color-scheme: dark;
+  text-align: center;
+  font:
+    16px/1.4 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.oc-auth::before,
+.oc-auth::after {
+  content: '';
+  position: absolute;
+  inset: -15%;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.oc-auth::before {
+  background:
+    radial-gradient(ellipse 42% 52% at 15% 23%, #7139d6, transparent 95%),
+    radial-gradient(ellipse 37% 56% at 88% 75%, #492cbb, transparent 95%);
+}
+
+.oc-auth::after {
+  background:
+    radial-gradient(ellipse 34% 30% at 79% 15%, #ae3eae80, transparent),
+    radial-gradient(ellipse 38% 30% at 27% 89%, #364be099, transparent),
+    radial-gradient(ellipse 26% 50% at 50% 50%, #0c0819bb, transparent);
+}
+
+.oc-auth-panel {
+  width: 100%;
+  max-width: 324px;
+  margin: auto;
+}
+
+.oc-auth .oc-mark {
+  display: block;
+  margin: auto;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  padding: 5px;
+  border-radius: 50%;
+  color: #121212;
+  background: white;
+}
+
+.oc-auth h1 {
+  margin: 4px 0 32px;
+  font-size: clamp(30px, 9.5vw, 38px);
+  line-height: 1.15;
+  letter-spacing: -0.05em;
+  font-weight: 850;
+}
+
+.oc-auth form,
+.oc-providers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.oc-auth label {
+  text-align: left;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.oc-auth input {
+  display: block;
+  margin-top: 8px;
+  background: #0c081980;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  padding: 12px;
+  border: 1px solid #818181;
+  border-radius: 4px;
+  height: 48px;
+}
+
+.oc-auth input[type='hidden'] {
+  display: none;
+}
+
+.oc-auth input,
+.oc-auth button,
+.oc-providers a {
+  width: 100%;
+  box-sizing: border-box;
+  color: inherit;
+}
+
+.oc-auth button,
+.oc-providers a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 32px;
+  cursor: pointer;
+  background: transparent;
+  font: inherit;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  text-decoration: none;
+}
+
+.oc-auth button[type='submit'] {
+  background: #b69aff;
+  color: #000;
+}
+
+.oc-auth button[type='submit']:enabled:hover {
+  background: #c7b1ff;
+  box-shadow: 0 6px 28px #a37aff55;
+}
+
+.oc-auth button[type='button']:enabled:hover {
+  text-decoration: underline;
+}
+.oc-auth :disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.oc-auth :focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.oc-auth input:focus {
+  outline-color: #c7b1ff;
+  outline-offset: -2px;
+  box-shadow: 0 0 0 5px #b69aff26;
+}
+.oc-auth [role='alert'] {
+  color: #ff8585;
+  font-size: 14px;
+}
+.oc-auth input[aria-invalid='true'] {
+  border-color: #ff8585;
+}
+.oc-auth small {
+  margin-top: -10px;
+  text-align: left;
+  color: #d3cce4;
+}
+
+.oc-providers {
+  gap: 8px;
+}
+.oc-providers span {
+  margin-bottom: 8px;
+}
+.oc-providers a {
+  padding: 8px 36px 8px 62px;
+  border: 1px solid #818181;
+}
+.oc-providers svg {
+  position: absolute;
+  left: 22px;
+}
+.oc-providers a:hover,
+.oc-auth input:hover {
+  border-color: white;
+}
+
+.oc-register {
+  margin-top: 40px;
+  color: #d3cce4;
+}
+.oc-register button {
+  color: white;
+  margin-top: 4px;
+}
+
+@media (max-width: 400px), (max-height: 650px) {
+  .oc-auth {
+    padding: 24px 20px;
+  }
+  .oc-register {
+    margin-top: 24px;
+  }
+}
+
+@keyframes oc-drift {
+  0% {
+    transform: translate(-6%, 5%) rotate(-5deg);
+  }
+  50% {
+    transform: translate(4%, -6%) scale(1.12);
+  }
+  100% {
+    transform: translate(6%, 5%) rotate(6deg);
+  }
+}
+
+@keyframes oc-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .oc-auth::before {
+    animation: oc-drift 14s ease-in-out infinite alternate;
+  }
+  .oc-auth::after {
+    animation: oc-drift 9s ease-in-out infinite alternate-reverse;
+  }
+  .oc-auth-panel {
+    animation: oc-arrive 360ms ease-out;
+  }
+  .oc-auth-panel form,
+  .oc-providers,
+  .oc-register {
+    animation: oc-arrive 380ms 60ms ease-out backwards;
+  }
+  .oc-auth input,
+  .oc-auth button,
+  .oc-providers a {
+    transition:
+      transform 160ms ease,
+      background-color 200ms,
+      border-color 200ms,
+      box-shadow 200ms;
+  }
+  .oc-auth button[type='submit']:enabled:hover,
+  .oc-providers a:hover {
+    transform: translateY(-2px);
+  }
+  .oc-auth button[type='submit']:enabled:active,
+  .oc-providers a:active {
+    transform: scale(0.98);
+  }
+}
+
+.oc-signing-in {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+}
+.oc-signing-in span {
+  width: 4px;
+  height: 100%;
+  border-radius: 4px;
+  background: currentColor;
+}
+.oc-signing-in span:nth-child(odd) {
+  height: 65%;
+}
+.oc-auth button[type='submit']:has(.oc-signing-in) {
+  background: #70edcd;
+  opacity: 1;
+}
+
+@keyframes oc-level {
+  from {
+    transform: scaleY(0.25);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .oc-signing-in span {
+    animation: oc-level 360ms ease-in-out infinite alternate;
+  }
+  .oc-signing-in span:nth-child(2) {
+    animation-delay: -180ms;
+  }
+  .oc-signing-in span:nth-child(3) {
+    animation-delay: -360ms;
+  }
+  .oc-signing-in span:nth-child(4) {
+    animation-delay: -540ms;
+  }
+}

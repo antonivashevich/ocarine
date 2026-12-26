@@ -1,14 +1,15 @@
-import React, { useCallback } from 'react'
+import React from 'react'
 import PropTypes from 'prop-types'
+import { TbHeartBroken, TbHeartBrokenFilled } from 'react-icons/tb'
 import FavoriteIcon from '@material-ui/icons/Favorite'
 import FavoriteBorderIcon from '@material-ui/icons/FavoriteBorder'
 import IconButton from '@material-ui/core/IconButton'
 import { makeStyles } from '@material-ui/core/styles'
 import clsx from 'clsx'
-import { useToggleLove } from './useToggleLove'
+import { preferenceOf, useToggleLove } from './useToggleLove'
 import { useDateLocale } from '../i18n/useDateLocale'
 import { formatDateTime } from '../utils/formatters'
-import { useRecordContext } from 'react-admin'
+import { useRecordContext, useTranslate } from 'react-admin'
 import config from '../config'
 import { isDateSet } from '../utils/validations'
 
@@ -34,47 +35,67 @@ export const LoveButton = ({
   size,
   component: Button,
   addLabel,
+  heartOnly = false,
   disabled,
   className,
   record: recordProp,
   ...rest
 }) => {
   const record = useRecordContext({ record: recordProp }) || {}
-  const classes = useStyles({ color, visible, loved: record.starred })
+  const translate = useTranslate()
+  const preference = preferenceOf(record)
+  const classes = useStyles({ color, visible, loved: preference !== 'neutral' })
   const [toggleLove, loading] = useToggleLove(resource, record)
   const locale = useDateLocale()
 
-  const handleToggleLove = useCallback(
-    (e) => {
-      e.preventDefault()
-      toggleLove()
-      e.stopPropagation()
-    },
-    [toggleLove],
-  )
+  if (!config.enableFavourites) return null
 
-  if (!config.enableFavourites) {
-    return <></>
+  const control = (choice, Icon, ActiveIcon) => {
+    const active = preference === choice
+    const broken = heartOnly && preference === 'dislike'
+    const Glyph = broken ? TbHeartBrokenFilled : active ? ActiveIcon : Icon
+    const label = translate('ocarine.' + choice)
+    const title =
+      active && resource === 'playlist' && isDateSet(record.starredAt)
+        ? formatDateTime(record.starredAt, locale)
+        : active
+          ? translate('ocarine.resetPreference')
+          : label
+    return (
+      <Button
+        {...rest}
+        onClick={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          toggleLove(choice)
+        }}
+        size="small"
+        disabled={disabled || loading || record.missing}
+        className={clsx(classes.love, className)}
+        aria-label={label}
+        aria-pressed={active}
+        title={title}
+        data-preference={choice}
+        data-broken={broken || undefined}
+      >
+        {broken || choice === 'dislike' ? (
+          <Glyph
+            aria-hidden="true"
+            size={size === 'default' ? 24 : size === 'inherit' ? '1em' : 20}
+          />
+        ) : (
+          <Glyph fontSize={size} />
+        )}
+      </Button>
+    )
   }
   return (
-    <Button
-      onClick={handleToggleLove}
-      size={'small'}
-      disabled={disabled || loading || record.missing}
-      className={clsx(classes.love, className)}
-      title={
-        isDateSet(record.starredAt)
-          ? formatDateTime(record.starredAt, locale)
-          : undefined
-      }
-      {...rest}
-    >
-      {record.starred ? (
-        <FavoriteIcon fontSize={size} />
-      ) : (
-        <FavoriteBorderIcon fontSize={size} />
-      )}
-    </Button>
+    <>
+      {control('like', FavoriteBorderIcon, FavoriteIcon)}
+      {!heartOnly &&
+        resource !== 'playlist' &&
+        control('dislike', TbHeartBroken, TbHeartBrokenFilled)}
+    </>
   )
 }
 
@@ -82,6 +103,7 @@ LoveButton.propTypes = {
   resource: PropTypes.string.isRequired,
   record: PropTypes.object,
   visible: PropTypes.bool,
+  heartOnly: PropTypes.bool,
   color: PropTypes.string,
   size: PropTypes.string,
   component: PropTypes.object,

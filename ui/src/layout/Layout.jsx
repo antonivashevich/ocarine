@@ -1,6 +1,12 @@
-import React, { useCallback } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
-import { Layout as RALayout, toggleSidebar } from 'react-admin'
+import React, { useCallback, useEffect } from 'react'
+import './ocarine.css'
+import { useDispatch } from 'react-redux'
+import { useMediaQuery } from '@material-ui/core'
+import {
+  Layout as RALayout,
+  toggleSidebar,
+  setSidebarVisibility,
+} from 'react-admin'
 import { makeStyles } from '@material-ui/core/styles'
 import { HotKeys } from 'react-hotkeys'
 import Menu from './Menu'
@@ -10,14 +16,17 @@ import useCurrentTheme from '../themes/useCurrentTheme'
 import { useSearchRefocus } from '../common'
 
 const useStyles = makeStyles({
-  root: { paddingBottom: (props) => (props.addPadding ? '80px' : 0) },
+  root: { paddingBottom: 96 },
 })
 
 const Layout = (props) => {
   const theme = useCurrentTheme()
-  const queue = useSelector((state) => state.player?.queue)
-  const classes = useStyles({ addPadding: queue.length > 0 })
+  const classes = useStyles()
   const dispatch = useDispatch()
+  const mobile = useMediaQuery('(max-width:599px)')
+  useEffect(() => {
+    if (mobile) dispatch(setSidebarVisibility(false))
+  }, [mobile, dispatch])
   useSearchRefocus()
 
   const keyHandlers = {
@@ -28,7 +37,7 @@ const Layout = (props) => {
     <HotKeys handlers={keyHandlers}>
       <RALayout
         {...props}
-        className={classes.root}
+        className={classes.root + ' oc-shell'}
         menu={Menu}
         appBar={AppBar}
         theme={theme}

@@ -3,6 +3,7 @@ import PropTypes from 'prop-types'
 import { useDispatch } from 'react-redux'
 import {
   useNotify,
+  useRefresh,
   usePermissions,
   useTranslate,
   useDataProvider,
@@ -35,6 +36,7 @@ const useStyles = makeStyles({
 })
 
 const MoreButton = ({ record, onClick, info }) => {
+  const translate = useTranslate()
   const handleClick = record.missing
     ? (e) => {
         info.action(record)
@@ -42,7 +44,11 @@ const MoreButton = ({ record, onClick, info }) => {
       }
     : onClick
   return (
-    <IconButton onClick={handleClick} size={'small'}>
+    <IconButton
+      aria-label={translate('ra.action.open_menu')}
+      onClick={handleClick}
+      size={'small'}
+    >
       {record?.missing ? (
         <MdQuestionMark fontSize={'large'} />
       ) : (
@@ -71,6 +77,10 @@ export const SongContextMenu = ({
   const { permissions } = usePermissions()
   const redirect = useRedirect()
 
+  const refresh = useRefresh()
+  const [collected, setCollected] = useState(null)
+  const songId = record?.mediaFileId || record?.id
+
   const options = {
     playNow: {
       enabled: true,
@@ -94,7 +104,7 @@ export const SongContextMenu = ({
         notify('message.startingInstantMix', { type: 'info' })
         try {
           const id = record.mediaFileId || record.id
-          await playSimilar(dispatch, notify, id, {
+          await playSimilar(dataProvider, dispatch, notify, id, {
             seedRecord: record,
             shuffle: false,
           })
@@ -102,6 +112,26 @@ export const SongContextMenu = ({
           // eslint-disable-next-line no-console
           console.error('Error starting instant mix:', e)
           notify('ra.page.error', { type: 'warning' })
+        }
+      },
+    },
+    collection: {
+      enabled: collected !== null,
+      label: translate(
+        collected ? 'resources.collection.remove' : 'resources.collection.add',
+      ),
+      action: async () => {
+        try {
+          await dataProvider.setCollected(songId, !collected)
+          notify(
+            collected
+              ? 'resources.collection.removed'
+              : 'resources.collection.added',
+            'info',
+          )
+          refresh()
+        } catch {
+          notify('ra.page.error', 'warning')
         }
       },
     },
@@ -172,6 +202,13 @@ export const SongContextMenu = ({
 
   const handleClick = (e) => {
     setAnchorEl(e.currentTarget)
+    setCollected(null)
+    dataProvider
+      .collectionStatus(songId)
+      .then(({ data }) => {
+        setCollected(data.some((song) => song.id === songId))
+      })
+      .catch(() => notify('ra.page.error', 'warning'))
     if (!playlistsLoaded) {
       const id = record.mediaFileId || record.id
       dataProvider

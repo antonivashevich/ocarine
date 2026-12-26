@@ -146,6 +146,107 @@ var _ = Describe("Song Endpoints", func() {
 		return req
 	}
 
+	Describe("Personal collection", func() {
+		call := func(method, path string) *httptest.ResponseRecorder {
+			out := httptest.NewRecorder()
+			router.ServeHTTP(out, createAuthenticatedRequest(method, path, nil))
+			return out
+		}
+		list := func(path string) model.MediaFiles {
+			out := call("GET", path)
+			Expect(out.Code).To(Equal(200))
+			var songs model.MediaFiles
+			Expect(json.Unmarshal(out.Body.Bytes(), &songs)).To(Succeed())
+			return songs
+		}
+		It("collects liked songs and only filters disliked songs from the current user's recommendations", func() {
+			Expect(call("PUT", "/preference/song/song-1/like").Code).To(Equal(200))
+			Expect(list("/song?collected=true")).To(ConsistOf(And(HaveField("ID", "song-1"), HaveField("Starred", true), HaveField("Rating", 5))))
+			Expect(call("PUT", "/preference/song/song-1/dislike").Code).To(Equal(200))
+			Expect(list("/song?starred=true")).To(BeEmpty())
+			Expect(list("/song?recommended=true")).To(ConsistOf(HaveField("ID", "song-2")))
+			Expect(list("/song")).To(HaveLen(2))
+			owner := testUser
+			testUser = model.User{ID: "other", UserName: "other", Name: "Other", NewPassword: "password"}
+			putUsers(ctx, ds, &testUser)
+			Expect(list("/song?recommended=true")).To(HaveLen(2))
+			Expect(list("/song?collected=true")).To(BeEmpty())
+			testUser = owner
+			Expect(call("PUT", "/preference/song/song-1/neutral").Code).To(Equal(200))
+			Expect(list("/song?recommended=true")).To(HaveLen(2))
+			Expect(list("/song?starred=true")).To(BeEmpty())
+		})
+		It("collects the entire album without starring its tracks and reverses album exclusions", func() {
+			Expect(ds.Album().Put(ctx, &model.Album{ID: "album-1", Name: "Test", LibraryID: model.DefaultLibraryID})).To(Succeed())
+			testSongs[1].AlbumID = "album-1"
+			Expect(ds.MediaFile().Put(ctx, &testSongs[1])).To(Succeed())
+			Expect(call("PUT", "/preference/album/album-1/like").Code).To(Equal(200))
+			Expect(list("/song?collected=true")).To(HaveLen(2))
+			Expect(list("/song?starred=true")).To(BeEmpty())
+			Expect(call("GET", "/album?starred=true").Body.String()).To(ContainSubstring("album-1"))
+			Expect(call("PUT", "/preference/album/album-1/dislike").Code).To(Equal(200))
+			Expect(list("/song?recommended=true")).To(BeEmpty())
+			hidden := call("GET", "/album?recommended=true")
+			Expect(hidden.Code).To(Equal(200))
+			Expect(hidden.Body.String()).NotTo(ContainSubstring("album-1"))
+			Expect(call("PUT", "/preference/album/album-1/neutral").Code).To(Equal(200))
+			Expect(list("/song?recommended=true")).To(HaveLen(2))
+		})
+		It("saves an artist and excludes their tracks until their rating changes", func() {
+			Expect(ds.Artist().Put(ctx, &model.Artist{ID: "artist-1", Name: "One"})).To(Succeed())
+			_, err := db.Db().ExecContext(ctx, "INSERT INTO library_artist (artist_id, library_id, stats) VALUES (?, ?, ?)", "artist-1", model.DefaultLibraryID, "{}")
+			Expect(err).NotTo(HaveOccurred())
+			Expect(call("PUT", "/preference/artist/artist-1/like").Code).To(Equal(200))
+			Expect(list("/song?collected=true")).To(ConsistOf(HaveField("ID", "song-1")))
+			Expect(call("GET", "/artist?starred=true").Body.String()).To(ContainSubstring("artist-1"))
+			Expect(call("PUT", "/preference/artist/artist-1/dislike").Code).To(Equal(200))
+			Expect(list("/song?recommended=true")).To(ConsistOf(HaveField("ID", "song-2")))
+			hidden := call("GET", "/artist?recommended=true")
+			Expect(hidden.Code).To(Equal(200))
+			Expect(hidden.Body.String()).NotTo(ContainSubstring("artist-1"))
+			Expect(call("PUT", "/preference/artist/artist-1/neutral").Code).To(Equal(200))
+			Expect(list("/song?recommended=true")).To(HaveLen(2))
+		})
+		It("rejects unknown preferences and missing targets", func() {
+			Expect(call("PUT", "/preference/song/song-1/bad").Code).To(Equal(400))
+			Expect(call("PUT", "/preference/song/absent/like").Code).To(Equal(404))
+			Expect(list("/song?collected=true")).To(BeEmpty())
+		})
+		It("marks only the current user's saved tracks in the shared list", func() {
+			Expect(call("PUT", "/collection/song-1").Code).To(Equal(200))
+			Expect(list("/song")).To(ConsistOf(
+				And(HaveField("ID", "song-1"), HaveField("Collected", true)),
+				And(HaveField("ID", "song-2"), HaveField("Collected", false)),
+			))
+			testUser = model.User{ID: "other", UserName: "other", Name: "Other", NewPassword: "password"}
+			putUsers(ctx, ds, &testUser)
+			Expect(list("/song")).To(HaveEach(HaveField("Collected", false)))
+		})
+		It("keeps membership private, idempotent and independent of the shared songs", func() {
+			owner := testUser
+			Expect(call("PUT", "/collection/song-1").Code).To(Equal(200))
+			Expect(call("PUT", "/collection/song-1").Code).To(Equal(200))
+			Expect(list("/song?collected=true")).To(ConsistOf(HaveField("ID", "song-1")))
+			Expect(list("/song?collected=true&id=song-2")).To(BeEmpty())
+			testUser = model.User{ID: "other", UserName: "other", Name: "Other", NewPassword: "password"}
+			putUsers(ctx, ds, &testUser)
+			Expect(list("/song?collected=true")).To(BeEmpty())
+			Expect(call("DELETE", "/collection/song-1?user_id=user-1").Code).To(Equal(200))
+			Expect(call("PUT", "/collection/song-2").Code).To(Equal(200))
+			testUser = owner
+			Expect(list("/song?collected=true")).To(ConsistOf(HaveField("ID", "song-1")))
+			Expect(call("DELETE", "/collection/song-1").Code).To(Equal(200))
+			Expect(list("/song?collected=true")).To(BeEmpty())
+			Expect(list("/song")).To(HaveLen(2))
+		})
+		It("requires authentication and access to the song", func() {
+			router.ServeHTTP(w, createUnauthenticatedRequest("PUT", "/collection/song-1", nil))
+			Expect(w.Code).To(Equal(401))
+			Expect(call("PUT", "/collection/unknown").Code).To(Equal(404))
+			Expect(ds.User().SetUserLibraries(ctx, testUser.ID, nil)).To(Succeed())
+			Expect(call("PUT", "/collection/song-1").Code).To(Equal(404))
+		})
+	})
 	Describe("GET /song", func() {
 		Context("when user is authenticated", func() {
 			It("returns all songs", func() {

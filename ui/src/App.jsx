@@ -1,3 +1,4 @@
+import Home from './layout/Home'
 import ReactGA from 'react-ga'
 import { Provider } from 'react-redux'
 import { createHashHistory } from 'history'
@@ -14,7 +15,8 @@ import { Layout, Login, Logout } from './layout'
 import transcoding from './transcoding'
 import player from './player'
 import user from './user'
-import song from './song'
+import song, { CollectionList } from './song'
+import LibraryMusicIcon from '@material-ui/icons/LibraryMusic'
 import album from './album'
 import artist from './artist'
 import playlist from './playlist'
@@ -118,6 +120,7 @@ const Admin = (props) => {
       i18nProvider={i18nProvider}
       customRoutes={customRoutes}
       history={history}
+      dashboard={Home}
       layout={Layout}
       loginPage={Login}
       logoutButton={Logout}
@@ -127,6 +130,11 @@ const Admin = (props) => {
         <Resource name="album" {...album} options={{ subMenu: 'albumList' }} />,
         <Resource name="artist" {...artist} />,
         <Resource name="song" {...song} />,
+        <Resource
+          name="collection"
+          list={CollectionList}
+          icon={<LibraryMusicIcon />}
+        />,
         <Resource
           name="radio"
           {...(permissions === 'admin' ? radio.admin : radio.all)}

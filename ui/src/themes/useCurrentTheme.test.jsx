@@ -137,8 +137,7 @@ describe('useCurrentTheme', () => {
           </Provider>
         ),
       })
-      // Dark theme uses MUI default dark background
-      expect(document.body.style.backgroundColor).toBe('rgb(48, 48, 48)')
+      expect(document.body.style.backgroundColor).toBe('rgb(14, 14, 20)')
     })
     it('sets body background for light theme', () => {
       renderHook(() => useCurrentTheme(), {

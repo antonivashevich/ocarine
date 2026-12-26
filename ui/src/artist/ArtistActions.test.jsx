@@ -25,7 +25,7 @@ const { mockConfig, mockPermissions } = vi.hoisted(() => ({
 vi.mock('../config', () => ({ default: mockConfig }))
 
 const mockNotify = vi.fn()
-const mockGetList = vi.fn().mockResolvedValue({ data: [{ id: 's1' }] })
+const mockGetList = vi.fn().mockResolvedValue({ data: [{ id: 'rec1' }] })
 const mockRefreshMetadata = vi.fn().mockResolvedValue({ data: { id: 'ar1' } })
 
 vi.mock('react-admin', async (importOriginal) => {
@@ -109,7 +109,7 @@ describe('ArtistActions', () => {
         expect(mockGetList).toHaveBeenCalledWith('song', {
           pagination: { page: 1, perPage: 500 },
           sort: { field: 'random', order: 'ASC' },
-          filter: { album_artist_id: 'ar1', missing: false },
+          filter: { album_artist_id: 'ar1', missing: false, recommended: true },
         }),
       )
       expect(mockDispatch).toHaveBeenCalled()

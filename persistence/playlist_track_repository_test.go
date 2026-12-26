@@ -26,6 +26,26 @@ var _ = Describe("PlaylistTrackRepository", func() {
 		repo = NewPlaylistRepository(GetDBXBuilder()).Tracks(ctx, plsBest.ID, true)
 	})
 
+	It("hides disliked tracks from native playlist pages and counts without changing positions", func() {
+		before, err := repo.ReadAll(ctx)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(before).To(HaveLen(2))
+		songs := NewMediaFileRepository(GetDBXBuilder())
+		id := before[0].MediaFileID
+		DeferCleanup(func() { _ = songs.SetRating(ctx, 0, id) })
+		Expect(songs.SetRating(ctx, 1, id)).To(Succeed())
+		Expect(repo.Count(ctx)).To(Equal(int64(1)))
+		visible, err := repo.ReadAll(ctx)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(visible).To(ConsistOf(HaveField("ID", before[1].ID)))
+		Expect(repo.GetAll(ctx)).To(HaveLen(2))
+		Expect(songs.SetRating(ctx, 0, id)).To(Succeed())
+		Expect(repo.ReadAll(ctx)).To(HaveExactElements(
+			And(HaveField("ID", before[0].ID), HaveField("MediaFileID", id)),
+			And(HaveField("ID", before[1].ID), HaveField("MediaFileID", before[1].MediaFileID)),
+		))
+	})
+
 	Describe("GetCursor", func() {
 		It("yields the same tracks as GetAll", func() {
 			opts := model.QueryOptions{Sort: "id"}

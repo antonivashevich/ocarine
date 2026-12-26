@@ -17,6 +17,20 @@ import (
 
 type filterFunc = func(field SQL, value any) Sqlizer
 
+func recommendedTracks(ctx context.Context, table SQL) Sqlizer {
+	return Expr(table+`.id NOT IN (
+		WITH disliked AS (
+			SELECT item_type, item_id FROM annotation WHERE user_id = ? AND rating = 1 AND starred = 0
+		)
+		SELECT item_id FROM disliked WHERE item_type = 'media_file'
+		UNION ALL SELECT id FROM media_file WHERE album_id IN (SELECT item_id FROM disliked WHERE item_type = 'album')
+		UNION ALL SELECT id FROM media_file WHERE artist_id IN (SELECT item_id FROM disliked WHERE item_type = 'artist')
+			OR album_artist_id IN (SELECT item_id FROM disliked WHERE item_type = 'artist')
+		UNION ALL SELECT media_file_id FROM media_file_artists WHERE role IN ('artist','albumartist')
+			AND artist_id IN (SELECT item_id FROM disliked WHERE item_type = 'artist')
+	)`, loggedUser(ctx).ID)
+}
+
 func (r *sqlRepository) parseRestFilters(ctx context.Context, options rest.QueryOptions) Sqlizer {
 	if len(options.Filters) == 0 {
 		return nil
@@ -28,6 +42,32 @@ func (r *sqlRepository) parseRestFilters(ctx context.Context, options rest.Query
 			continue
 		}
 		f = strings.ToLower(f)
+		if f == "recommended" && v == "true" {
+			switch r.tableName {
+			case "media_file":
+				filters = append(filters, recommendedTracks(ctx, "media_file"))
+			case "artist":
+				filters = append(filters, Expr(`artist.id NOT IN (
+					SELECT item_id FROM annotation WHERE user_id = ? AND item_type = 'artist' AND rating = 1 AND starred = 0
+				)`, loggedUser(ctx).ID))
+			case "album":
+				filters = append(filters, Expr(`album.id NOT IN (
+					WITH disliked AS (
+						SELECT item_type, item_id FROM annotation WHERE user_id = ? AND rating = 1 AND starred = 0
+					)
+					SELECT item_id FROM disliked WHERE item_type = 'album'
+					UNION ALL SELECT album_id FROM album_artists WHERE role = 'albumartist'
+						AND artist_id IN (SELECT item_id FROM disliked WHERE item_type = 'artist')
+				)`, loggedUser(ctx).ID))
+			}
+			continue
+		}
+		if r.tableName == "media_file" && f == "collected" {
+			if v == "true" {
+				filters = append(filters, Expr("media_file.id IN (SELECT media_file_id FROM personal_collection WHERE user_id = ?)", loggedUser(ctx).ID))
+			}
+			continue
+		}
 		col, err := Ident(f)
 		// Look for a custom filter function. Configured tag names need not be identifiers, and their
 		// filters don't use col.

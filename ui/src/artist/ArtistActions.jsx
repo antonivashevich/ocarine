@@ -80,7 +80,7 @@ const ArtistActions = ({ className, record, ...rest }) => {
   const handlePlay = React.useCallback(async () => {
     setLoadingAction('play')
     try {
-      await playTopSongs(dispatch, notify, record.name)
+      await playTopSongs(dataProvider, dispatch, notify, record.name)
     } catch (e) {
       // eslint-disable-next-line no-console
       console.error('Error fetching top songs for artist:', e)
@@ -88,7 +88,7 @@ const ArtistActions = ({ className, record, ...rest }) => {
     } finally {
       setLoadingAction(null)
     }
-  }, [dispatch, notify, record])
+  }, [dataProvider, dispatch, notify, record])
 
   const handleShuffle = React.useCallback(async () => {
     setLoadingAction('shuffle')
@@ -106,7 +106,7 @@ const ArtistActions = ({ className, record, ...rest }) => {
   const handleRadio = React.useCallback(async () => {
     setLoadingAction('radio')
     try {
-      await playSimilar(dispatch, notify, record.id)
+      await playSimilar(dataProvider, dispatch, notify, record.id)
     } catch (e) {
       // eslint-disable-next-line no-console
       console.error('Error starting radio for artist:', e)
@@ -114,7 +114,7 @@ const ArtistActions = ({ className, record, ...rest }) => {
     } finally {
       setLoadingAction(null)
     }
-  }, [dispatch, notify, record])
+  }, [dataProvider, dispatch, notify, record])
 
   const handleShare = React.useCallback(() => {
     dispatch(openShareMenu([record.id], 'artist', record.name))

@@ -59,10 +59,10 @@ export default defineConfig({
 // PWA manifest
 function manifest() {
   return {
-    name: 'Navidrome',
-    short_name: 'Navidrome',
+    name: 'Ocarine',
+    short_name: 'Ocarine',
     description:
-      'Navidrome, an open source web-based music collection server and streamer',
+      'Ocarine, an open source web-based music collection server and streamer',
     categories: ['music', 'entertainment'],
     display: 'standalone',
     start_url: './',

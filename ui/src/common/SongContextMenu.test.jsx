@@ -23,17 +23,26 @@ vi.mock('react-redux', () => ({ useDispatch: () => mockDispatch }))
 
 const getPlaylistsMock = vi.fn()
 const mockNotify = vi.fn()
+const status = vi.fn()
+const setCollected = vi.fn()
+const refresh = vi.fn()
 
 vi.mock('react-admin', async (importOriginal) => {
   const actual = await importOriginal()
   return {
     ...actual,
     useNotify: () => mockNotify,
+    useRefresh: () => refresh,
     useRedirect: () => (url) => {
       window.location.hash = `#${url}`
     },
     useDataProvider: () => ({
+      getList: async (_, { filter }) => ({
+        data: filter.id.map((id) => ({ id })),
+      }),
       getPlaylists: getPlaylistsMock,
+      collectionStatus: status,
+      setCollected,
       inspect: vi.fn().mockResolvedValue({
         data: { rawTags: {} },
       }),
@@ -44,6 +53,8 @@ vi.mock('react-admin', async (importOriginal) => {
 describe('SongContextMenu', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    status.mockResolvedValue({ data: [] })
+    setCollected.mockResolvedValue({ data: {} })
     window.location.hash = ''
     getPlaylistsMock.mockResolvedValue({
       data: [{ id: 'pl1', name: 'Pl 1' }],
@@ -58,13 +69,33 @@ describe('SongContextMenu', () => {
     })
   })
 
+  it.each([
+    ['add', true],
+    ['remove', false],
+  ])('can %s a playlist track by its media ID', async (action, adding) => {
+    status.mockResolvedValue({ data: adding ? [] : [{ id: 'song1' }] })
+    render(
+      <TestContext>
+        <SongContextMenu
+          record={{ id: 'row', mediaFileId: 'song1', size: 1 }}
+          resource="playlistTrack"
+        />
+      </TestContext>,
+    )
+    fireEvent.click(screen.getByLabelText('ra.action.open_menu'))
+    fireEvent.click(await screen.findByText('resources.collection.' + action))
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
+    expect(status).toHaveBeenCalledWith('song1')
+    expect(setCollected).toHaveBeenCalledWith('song1', adding)
+  })
+
   it('navigates to playlist when selected', async () => {
     render(
       <TestContext>
         <SongContextMenu record={{ id: 'song1', size: 1 }} resource="song" />
       </TestContext>,
     )
-    fireEvent.click(screen.getAllByRole('button')[1])
+    fireEvent.click(screen.getByLabelText('ra.action.open_menu'))
     await waitFor(() =>
       screen.getByText(/resources\.song\.actions\.showInPlaylist/),
     )
@@ -87,7 +118,7 @@ describe('SongContextMenu', () => {
     )
 
     // Open main menu
-    fireEvent.click(screen.getAllByRole('button')[1])
+    fireEvent.click(screen.getByLabelText('ra.action.open_menu'))
     await waitFor(() =>
       screen.getByText(/resources\.song\.actions\.showInPlaylist/),
     )
@@ -115,7 +146,7 @@ describe('SongContextMenu', () => {
       </TestContext>,
     )
 
-    fireEvent.click(screen.getAllByRole('button')[1])
+    fireEvent.click(screen.getByLabelText('ra.action.open_menu'))
     await waitFor(() =>
       screen.getByText(/resources\.song\.actions\.showInPlaylist/),
     )
@@ -134,7 +165,7 @@ describe('SongContextMenu', () => {
         </TestContext>,
       )
 
-      fireEvent.click(screen.getAllByRole('button')[1])
+      fireEvent.click(screen.getByLabelText('ra.action.open_menu'))
       await waitFor(() =>
         screen.getByText(/resources\.song\.actions\.instantMix/),
       )
@@ -159,7 +190,7 @@ describe('SongContextMenu', () => {
         </TestContext>,
       )
 
-      fireEvent.click(screen.getAllByRole('button')[1])
+      fireEvent.click(screen.getByLabelText('ra.action.open_menu'))
       await waitFor(() =>
         screen.getByText(/resources\.song\.actions\.instantMix/),
       )
@@ -194,7 +225,7 @@ describe('SongContextMenu', () => {
         </TestContext>,
       )
 
-      fireEvent.click(screen.getAllByRole('button')[1])
+      fireEvent.click(screen.getByLabelText('ra.action.open_menu'))
       await waitFor(() =>
         screen.getByText(/resources\.song\.actions\.instantMix/),
       )

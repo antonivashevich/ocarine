@@ -179,7 +179,15 @@ const ContextMenu = ({
     const key = e.target.getAttribute('value')
     if (options[key].needData) {
       dataProvider
-        .getList('song', songQueryParams)
+        .getList(
+          'song',
+          key === 'shuffle'
+            ? {
+                ...songQueryParams,
+                filter: { ...songQueryParams.filter, recommended: true },
+              }
+            : songQueryParams,
+        )
         .then((response) => {
           let { data, ids } = extractSongsData(response)
           options[key].action(data, ids)

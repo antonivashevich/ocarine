@@ -228,7 +228,10 @@ func (r *mediaFileRepository) GetWithParticipants(ctx context.Context, id string
 }
 
 func (r *mediaFileRepository) GetAll(ctx context.Context, options ...model.QueryOptions) (model.MediaFiles, error) {
-	sq := r.selectMediaFile(ctx, options...)
+	return r.loadMediaFiles(ctx, r.selectMediaFile(ctx, options...), options...)
+}
+
+func (r *mediaFileRepository) loadMediaFiles(ctx context.Context, sq SelectBuilder, options ...model.QueryOptions) (model.MediaFiles, error) {
 	var res dbMediaFiles
 	err := r.queryAll(ctx, sq, &res, options...)
 	if err != nil {
@@ -605,12 +608,58 @@ func (r *mediaFileRepository) Count(ctx context.Context, options ...rest.QueryOp
 	return r.CountAll(ctx, r.parseRestOptions(ctx, options...))
 }
 
+func (r *mediaFileRepository) CollectTracks(ctx context.Context, resource, id string) error {
+	user := loggedUser(ctx)
+	if user.ID == invalidUserId || user.ID == "" {
+		return model.ErrNotFound
+	}
+	query := r.newSelect(ctx).Column(Expr("?", user.ID)).Columns("media_file.id").Where(Eq{"media_file.missing": false})
+	switch resource {
+	case "song":
+		query = query.Where(Eq{"media_file.id": id})
+	case "album":
+		query = query.Where(Eq{"media_file.album_id": id})
+	case "artist":
+		query = query.Where(Or{Eq{"media_file.artist_id": id}, Eq{"media_file.album_artist_id": id}, mediaFileArtistFilter("", id)})
+	default:
+		return model.ErrNotFound
+	}
+	_, err := r.executeSQL(ctx, Insert("personal_collection").Columns("user_id", "media_file_id").
+		Select(r.applyLibraryFilter(ctx, query)).Suffix("ON CONFLICT DO NOTHING"))
+	return err
+}
+
+func (r *mediaFileRepository) SetCollected(ctx context.Context, id string, collected bool) error {
+	user := loggedUser(ctx)
+	if user.ID == invalidUserId || user.ID == "" {
+		return model.ErrNotFound
+	}
+	file, err := r.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	if collected {
+		if file.Missing {
+			return model.ErrNotFound
+		}
+		_, err = r.executeSQL(ctx, Insert("personal_collection").Columns("user_id", "media_file_id").Values(user.ID, id).Suffix("ON CONFLICT DO NOTHING"))
+	} else {
+		_, err = r.executeSQL(ctx, Delete("personal_collection").Where(Eq{"user_id": user.ID, "media_file_id": id}))
+	}
+	return err
+}
+
 func (r *mediaFileRepository) Read(ctx context.Context, id string) (*model.MediaFile, error) {
 	return r.Get(ctx, id)
 }
 
 func (r *mediaFileRepository) ReadAll(ctx context.Context, options ...rest.QueryOptions) ([]model.MediaFile, error) {
-	return r.GetAll(ctx, r.parseRestOptions(ctx, options...))
+	opts := r.parseRestOptions(ctx, options...)
+	sq := r.selectMediaFile(ctx, opts).Column(Expr(
+		"EXISTS (SELECT 1 FROM personal_collection WHERE user_id = ? AND media_file_id = media_file.id) AS collected",
+		loggedUser(ctx).ID,
+	))
+	return r.loadMediaFiles(ctx, sq, opts)
 }
 
 var _ model.MediaFileRepository = (*mediaFileRepository)(nil)

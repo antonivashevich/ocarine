@@ -220,6 +220,11 @@ func (s *Server) mountAuthenticationRoutes() chi.Router {
 			r.Post("/login", login(s.ds))
 		}
 		r.Post("/createAdmin", createAdmin(s.ds))
+		registration := newRegistrations(s.ds)
+		r.With(ClientIPRateLimiter(5, 10*time.Minute)).Post("/register/code", registration.handler(false))
+		r.With(ClientIPRateLimiter(20, 10*time.Minute)).Post("/register/verify", registration.handler(true))
+		r.Get("/{provider}/start", startSocialLogin)
+		r.Get("/{provider}/callback", socialCallback)
 	})
 }
 

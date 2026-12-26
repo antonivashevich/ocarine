@@ -1,0 +1,893 @@
+.oc-shell header.MuiAppBar-root {
+  background: #101017;
+  color: #f8f6ff;
+  box-shadow: 0 1px #ffffff12;
+  transform: none !important;
+  visibility: visible !important;
+}
+.oc-shell header.MuiAppBar-root > .MuiToolbar-root {
+  min-height: 64px;
+  gap: 8px;
+  padding: 0 16px;
+}
+.oc-shell.layout > div:has(> main) {
+  margin-top: 64px;
+}
+.oc-shell #main-content {
+  min-width: 0;
+}
+.oc-logo,
+.oc-search,
+.oc-search button,
+.oc-pick,
+.oc-pick button,
+.oc-hero button,
+.oc-dock,
+.oc-track,
+.oc-center > div,
+.oc-tools,
+.oc-panel header,
+.oc-entry,
+.oc-entry button,
+.oc-btn {
+  display: flex;
+  align-items: center;
+}
+.oc-logo {
+  color: white;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  text-decoration: none;
+  gap: 9px;
+  width: 175px;
+}
+.oc-logo svg {
+  color: #70edcd;
+  font-size: 29px;
+  transform: rotate(90deg);
+}
+.oc-shell #react-admin-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 17px;
+  font-weight: 600;
+  max-width: 22vw;
+}
+.oc-search {
+  margin: 0 auto;
+  width: min(510px, 40vw);
+  background: #24242e;
+  border-radius: 22px;
+  padding: 0 15px;
+  height: 40px;
+  position: relative;
+  gap: 10px;
+  font-size: 20px;
+}
+.oc-search:focus-within {
+  box-shadow: 0 0 0 2px #ac92ff;
+}
+.oc-search input {
+  flex: 1;
+  background: none;
+  color: white;
+  font-family: inherit;
+  font-size: 14px;
+  min-width: 0;
+  outline: none;
+  border: none;
+}
+.oc-search input::placeholder,
+.oc-search kbd {
+  color: #b4b3c1;
+}
+.oc-search kbd {
+  font: 12px system-ui;
+}
+.oc-search button,
+.oc-home button,
+.oc-player button:not(.MuiButtonBase-root) {
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+#oc-results {
+  position: absolute;
+  top: 48px;
+  left: 0;
+  right: 0;
+  max-height: 68vh;
+  overflow: auto;
+  background: #20202b;
+  padding: 12px;
+  border: 1px solid #ffffff17;
+  border-radius: 16px;
+  box-shadow: 0 18px 65px #0008;
+  font-size: 14px;
+}
+#oc-results strong {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px;
+  color: #c4b8ff;
+}
+#oc-results [role='option'] {
+  width: 100%;
+  padding: 8px;
+  gap: 12px;
+  text-align: left;
+  border-radius: 8px;
+}
+#oc-results [aria-selected='true'] {
+  background: #ffffff16;
+}
+#oc-results img,
+.oc-entry img {
+  width: 42px;
+  height: 42px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.oc-nav {
+  padding: 0 9px;
+  box-sizing: border-box;
+}
+.oc-nav small {
+  display: block;
+  margin: 23px 15px 10px;
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.6px;
+  opacity: 0.65;
+}
+.oc-nav a,
+.oc-nav .MuiListItem-root {
+  border-radius: 9px;
+  margin: 2px 0;
+  font-size: 14px;
+  min-height: 42px;
+}
+
+.oc-nav a.oc-active svg {
+  color: inherit;
+}
+.oc-nav hr {
+  margin: 15px 8px;
+}
+.oc-home {
+  contain: inline-size;
+  padding: 20px clamp(12px, 2.1vw, 38px) 25px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  max-width: 1750px;
+  margin: 0 auto;
+  font:
+    15px system-ui,
+    sans-serif;
+}
+.oc-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 86% 130%, #b49afe, transparent 58%),
+    linear-gradient(112deg, #30205e, #7248c3);
+  color: white;
+  padding: clamp(24px, 3vw, 54px);
+  box-shadow: inset 0 0 0 1px #ffffff12;
+}
+.oc-hero strong {
+  color: #90f4d8;
+  font-size: 14px;
+}
+.oc-hero h1 {
+  font-size: clamp(32px, 4.2vw, 72px);
+  line-height: 1.1;
+  letter-spacing: -0.055em;
+  margin: 10px 0;
+}
+.oc-hero p {
+  margin: 0 0 25px;
+  opacity: 0.85;
+  width: 56%;
+}
+.oc-hero button {
+  display: inline-flex;
+  justify-content: center;
+  vertical-align: middle;
+  border-radius: 30px;
+  background: #73f0cf;
+  color: #13102a;
+  font-weight: 700;
+  height: 44px;
+  padding: 0 24px 0 18px;
+  gap: 6px;
+}
+.oc-hero button + button {
+  background: #ffffff23;
+  color: white;
+  width: 44px;
+  padding: 0;
+  margin-left: 12px;
+}
+.oc-hero button:hover {
+  transform: scale(1.05);
+}
+.oc-stack {
+  position: absolute;
+  right: 13%;
+  top: 13%;
+  height: 74%;
+  aspect-ratio: 1;
+  z-index: -1;
+}
+.oc-stack img,
+.oc-stack:before {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  object-fit: cover;
+  border-radius: 10px;
+  box-shadow: 0 14px 32px #1d073d70;
+  transform: rotate(-9deg);
+}
+.oc-stack:before {
+  content: '';
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #190e32 2%, #70e1c4 2% 25%, transparent 26%),
+    repeating-radial-gradient(#111019 0 2px, #252431 3px 4px);
+  left: 48%;
+  top: 5%;
+}
+.oc-stack img:first-child {
+  transform: translate(24%, 2%) rotate(13deg);
+}
+.oc-stack img:nth-child(2) {
+  transform: translate(12%, 0) rotate(3deg);
+}
+.oc-home h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  letter-spacing: -0.7px;
+  font-size: 23px;
+  margin: 28px 0 14px;
+}
+.oc-home a,
+.oc-track a {
+  color: inherit;
+  text-decoration: none;
+}
+.oc-home h2 a {
+  opacity: 0.68;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.oc-home a:hover,
+.oc-track a:hover {
+  text-decoration: underline;
+}
+.oc-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 90px) / 6);
+  gap: 18px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #a391dc44 transparent;
+  padding-bottom: 5px;
+}
+.oc-row a img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  display: block;
+  border-radius: 12px;
+  margin-bottom: 11px;
+  transition: filter 0.2s;
+}
+.oc-row a:hover img {
+  filter: brightness(0.8);
+}
+.oc-row.artist img {
+  border-radius: 50%;
+}
+.oc-row.artist {
+  text-align: center;
+}
+.oc-row.song {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.oc-pick {
+  background: #9494ad20;
+  border-radius: 9px;
+  overflow: hidden;
+  padding-right: 10px;
+}
+.oc-pick:hover,
+.oc-entry:hover {
+  background: #9393ac38;
+}
+.oc-pick button:first-child,
+.oc-entry button:first-child {
+  flex: 1;
+  gap: 13px;
+  min-width: 0;
+  text-align: left;
+}
+.oc-pick .oc-thumb {
+  position: relative;
+  flex: none;
+  width: 62px;
+  height: 62px;
+}
+.oc-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.oc-pick .oc-thumb svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 26%;
+  box-sizing: border-box;
+  background: #10101788;
+  opacity: 0;
+}
+.oc-pick button:first-child:is(:hover, :focus-visible) svg {
+  opacity: 1;
+}
+.oc-pick[data-current='true'] b {
+  color: #78eccf;
+}
+.oc-pick[data-playing='true'] button:first-child:not(:hover, :focus-visible) i {
+  position: absolute;
+  inset: 0;
+  background: #10101788 url('../icons/playing-dark.gif') center / 32px no-repeat;
+}
+.oc-pick button:not(:first-child),
+button.oc-collect {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  flex: none;
+  width: 34px;
+  height: 38px;
+  padding: 0;
+  color: inherit;
+  font-size: 20px;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: 12px;
+}
+.oc-pick button:not(:first-child):hover,
+button.oc-collect:hover {
+  background: #9494ad32;
+}
+button.oc-collect[data-saved='true'] {
+  color: #20b495;
+}
+button.oc-collect:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.oc-pick span,
+.oc-player span,
+#oc-results span {
+  flex: 1;
+  min-width: 0;
+}
+.oc-row b,
+.oc-row small,
+.oc-player b,
+.oc-player small,
+.oc-track a,
+#oc-results b,
+#oc-results small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.oc-row b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.oc-row small,
+.oc-player small,
+#oc-results small {
+  opacity: 0.68;
+  margin-top: 3px;
+  font-size: 13px;
+}
+.oc-engine {
+  display: none !important;
+}
+.oc-player {
+  color: #f4f3fa;
+  font:
+    14px system-ui,
+    sans-serif;
+}
+.oc-dock,
+.oc-panel {
+  position: fixed;
+  z-index: 1201;
+  background: #17171ffc;
+  border-top: 1px solid #ffffff19;
+  box-sizing: border-box;
+}
+.oc-dock {
+  height: 90px;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  justify-content: space-between;
+  padding: 0 22px;
+  gap: 14px;
+}
+.oc-track,
+.oc-tools {
+  width: 30%;
+  gap: 12px;
+  min-width: 0;
+}
+.oc-track img {
+  width: 58px;
+  height: 58px;
+  object-fit: cover;
+  border-radius: 8px;
+  display: block;
+}
+.oc-track ul {
+  padding: 0;
+  margin: 0;
+  display: flex;
+}
+.oc-track ul svg {
+  color: #e6e2fc;
+}
+.oc-track > a,
+.oc-track a {
+  font-weight: 600;
+}
+.oc-center {
+  flex: 1;
+  min-width: 0;
+  max-width: 660px;
+}
+.oc-center > div {
+  justify-content: center;
+  gap: 10px;
+}
+.oc-center .oc-time {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #c3c2d0;
+  margin-top: 8px;
+}
+.oc-player input {
+  width: 100%;
+  min-width: 0;
+  accent-color: #74e9cf;
+  height: 5px;
+  cursor: pointer;
+}
+.oc-player button.oc-btn {
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  font-size: 21px;
+  flex-shrink: 0;
+  color: #d4d3e2;
+  border-radius: 50%;
+}
+.oc-player button.oc-btn:hover,
+.oc-player button.selected,
+.oc-entry.current {
+  color: #7aebcf;
+}
+.oc-player button.oc-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.oc-player .oc-btn.play,
+.oc-player .oc-btn.pause {
+  background: #80f0d2;
+  color: #15151b;
+  width: 39px;
+  height: 39px;
+  font-size: 25px;
+}
+.oc-player .oc-btn.play:hover,
+.oc-player .oc-btn.pause:hover {
+  background: white;
+  color: #141420;
+}
+.oc-tools {
+  justify-content: flex-end;
+  gap: 6px;
+}
+.oc-tools input {
+  max-width: 98px;
+}
+.oc-tools small {
+  border: 1px solid;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.oc-panel {
+  bottom: 90px;
+  right: 0;
+  top: 64px;
+  width: min(410px, 100%);
+  overflow: auto;
+  padding: 0 14px 20px;
+  box-shadow: -12px 0 42px #0005;
+  background: #1c1c25;
+  z-index: 1190;
+}
+.oc-panel header {
+  position: sticky;
+  top: 0;
+  background: #1c1c25;
+  padding: 18px 5px;
+  font-weight: 700;
+  font-size: 18px;
+  gap: 8px;
+  z-index: 1;
+}
+.oc-panel header button:first-of-type {
+  margin-left: auto;
+  font-size: 14px;
+}
+.oc-panel p {
+  white-space: pre-line;
+  font-size: 19px;
+  line-height: 1.75;
+}
+.oc-panel.full {
+  top: 0;
+  width: 100%;
+  z-index: 1200;
+  background: radial-gradient(ellipse at top, #453677, #12111b 78%);
+  text-align: center;
+}
+.oc-panel.full header {
+  background: none;
+}
+.oc-art img {
+  width: min(54vh, 78vw);
+  border-radius: 16px;
+  box-shadow: 0 16px 70px #0006;
+}
+.oc-entry {
+  padding: 7px;
+  gap: 3px;
+  border-radius: 7px;
+}
+.oc-entry .oc-btn {
+  font-size: 17px;
+  width: 26px;
+}
+@media (max-width: 1100px) {
+  .oc-row {
+    grid-auto-columns: calc((100% - 54px) / 4);
+  }
+  .oc-row.song {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .oc-stack {
+    right: 10%;
+    height: auto;
+    width: 27%;
+    top: 19%;
+  }
+  .oc-tools small,
+  .oc-shell #react-admin-title {
+    display: none;
+  }
+  .oc-track ul {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .oc-dock {
+    padding: 0 12px;
+    gap: 4px;
+  }
+  .oc-track {
+    width: 42%;
+    gap: 7px;
+  }
+  .oc-track img {
+    width: 42px;
+    height: 42px;
+  }
+  .oc-tools {
+    width: auto;
+  }
+  .oc-tools input,
+  .oc-tools .mute,
+  .oc-tools .full,
+  .oc-center .shuffle,
+  .oc-center .repeat,
+  .oc-center .single,
+  .oc-logo {
+    display: none;
+  }
+  .oc-center > div {
+    gap: 2px;
+  }
+  .oc-center .oc-time {
+    position: absolute;
+    bottom: 7px;
+    left: 10px;
+    right: 10px;
+  }
+  .oc-dock {
+    padding-bottom: 18px;
+  }
+  .oc-search {
+    width: auto;
+    min-width: 0;
+    flex: 1;
+  }
+  .oc-search kbd {
+    display: none;
+  }
+  #oc-results {
+    position: fixed;
+    top: 60px;
+    left: 8px;
+    right: 8px;
+  }
+  .oc-shell header.MuiAppBar-root > .MuiToolbar-root {
+    padding: 0 6px;
+    gap: 0;
+  }
+  .oc-home {
+    padding: 10px 4px;
+  }
+  .oc-home h2 {
+    font-size: 20px;
+  }
+  .oc-row {
+    grid-auto-columns: 40%;
+    gap: 12px;
+  }
+  .oc-row.song {
+    grid-template-columns: 1fr;
+  }
+  .oc-hero {
+    padding: 20px;
+  }
+  .oc-hero p {
+    font-size: 13px;
+    width: 67%;
+  }
+  .oc-stack {
+    right: 5%;
+    top: 40%;
+    width: 24%;
+  }
+  .oc-pick .oc-thumb {
+    width: 50px;
+    height: 50px;
+  }
+}
+
+.oc-shell.layout:has(.oc-home) {
+  min-width: 0;
+}
+.oc-nav {
+  padding-top: 8px;
+}
+.oc-shell .oc-nav a.oc-active {
+  background: #a98eff29;
+  color: #c1abff;
+}
+.oc-nav a.oc-active .MuiListItemIcon-root {
+  color: inherit;
+}
+.oc-shell #main-content:has(.oc-home) {
+  padding-right: 5px;
+}
+
+.oc-nav:not(:has(small)) {
+  padding-inline: 0;
+}
+.oc-player .oc-track ul .item {
+  display: flex;
+}
+
+.oc-card {
+  position: relative;
+  min-width: 0;
+}
+.oc-home .oc-card .oc-album-play {
+  position: absolute;
+  right: 9px;
+  top: 0;
+  margin-top: calc(100% - 49px);
+  background: #78eccf;
+  color: #15151b;
+  padding: 7px;
+  box-shadow: 0 3px 14px #0005;
+  width: 40px;
+  height: 40px;
+  transition:
+    opacity 180ms,
+    transform 180ms,
+    background-color 180ms;
+}
+.oc-home .oc-card .oc-album-play:hover {
+  background: white;
+}
+@media (hover: hover) {
+  .oc-card:not(:hover):not(:focus-within) .oc-album-play {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.oc-player .oc-panel .oc-save {
+  font-size: 19px;
+  margin-left: 10px;
+}
+.oc-panel header button.oc-save + button {
+  margin-left: auto;
+}
+@media (max-width: 599px) {
+  .oc-search:focus-within {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    top: 12px;
+    z-index: 2;
+  }
+  .oc-search:focus-within input {
+    font-size: 16px;
+  }
+}
+
+.oc-card > a {
+  display: block;
+}
+.oc-home .oc-card:focus-within a img,
+.oc-home .oc-card:hover a img {
+  filter: brightness(0.8);
+}
+.oc-home .oc-row.artist .oc-album-play {
+  right: 8%;
+  margin-top: calc(92% - 40px);
+}
+.oc-shell tbody {
+  counter-reset: oc-song;
+}
+.oc-track-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  counter-increment: oc-song;
+}
+.oc-track-title > button {
+  position: relative;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  width: 30px;
+  height: 40px;
+  padding: 0;
+}
+.oc-track-title > button::before {
+  content: counter(oc-song);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+.oc-track-title > button svg {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  opacity: 0;
+}
+tr:is(:hover, :focus-within) .oc-track-title > button:enabled::before {
+  opacity: 0;
+}
+tr:is(:hover, :focus-within) .oc-track-title > button:enabled svg {
+  opacity: 1;
+}
+.oc-track-title > img {
+  border-radius: 6px;
+  object-fit: cover;
+}
+.oc-track-title > div {
+  min-width: 100px;
+  max-width: clamp(150px, 22vw, 410px);
+}
+.oc-track-title > div > div,
+.oc-track-title small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.oc-track-title small a {
+  color: inherit;
+  opacity: 0.72;
+  font-size: 13px;
+}
+
+.oc-track small a {
+  display: inline;
+  font: inherit;
+}
+
+.oc-favourites {
+  display: inline-flex;
+  align-self: flex-start;
+  margin: 16px 0 8px;
+  padding: 4px;
+  border-radius: 24px;
+  background: #ffffff12;
+}
+.oc-favourites a {
+  padding: 7px 18px;
+  border-radius: 20px;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.oc-favourites a:hover {
+  background: #ffffff14;
+}
+.oc-favourites a[aria-current='page'] {
+  background: #70edcd;
+  color: #141321;
+}
+
+@keyframes oc-reveal {
+  from {
+    opacity: 0;
+    clip-path: inset(1.5% round 20px);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 round 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .oc-shell {
+    animation: oc-reveal 1200ms cubic-bezier(0.32, 0, 0.2, 1);
+  }
+}
+
+:is(.oc-shell, .oc-player) [data-preference='like'][aria-pressed='true'] svg {
+  color: #70edcd;
+}
+.oc-shell [data-broken='true'] svg,
+:is(.oc-shell, .oc-player)
+  [data-preference='dislike'][aria-pressed='true']
+  svg {
+  color: #ff8296;
+}

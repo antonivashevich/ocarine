@@ -92,15 +92,16 @@ func serveIndex(ds model.DataStore, fs fs.FS, shareInfo *model.Share) http.Handl
 		auth := handleLoginFromHeaders(ds, r)
 		if auth != nil {
 			appConfig["auth"] = auth
+		} else if shareInfo == nil && !firstTime {
+			socialIndex(w, r, ds, appConfig)
+			if _, enabled := registrationSettings(); enabled {
+				appConfig["emailRegistration"] = true
+			}
 		}
 		appConfigJson, err := json.Marshal(appConfig)
 		if err != nil {
-			log.Error(r, "Error converting config to JSON", "config", appConfig, err)
-		} else {
-			log.Trace(r, "Injecting config in index.html", "config", string(appConfigJson))
+			log.Error(r, "Error converting config to JSON", err)
 		}
-
-		log.Debug("UI configuration", "appConfig", appConfig)
 		version := consts.Version
 		if version != "dev" {
 			version = "v" + version

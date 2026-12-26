@@ -1,8 +1,16 @@
 import subsonic from '../subsonic/index.js'
 import { playTracks } from '../actions/index.js'
-import { processSongsForPlayback } from '../common/playbackActions.js'
+import {
+  processSongsForPlayback,
+  recommendedSongs,
+} from '../common/playbackActions.js'
 
-export const playTopSongs = async (dispatch, notify, artistName) => {
+export const playTopSongs = async (
+  dataProvider,
+  dispatch,
+  notify,
+  artistName,
+) => {
   const res = await subsonic.getTopSongs(artistName, 100)
   const data = res.json['subsonic-response']
 
@@ -12,7 +20,7 @@ export const playTopSongs = async (dispatch, notify, artistName) => {
     )
   }
 
-  const songs = data.topSongs?.song || []
+  const songs = await recommendedSongs(dataProvider, data.topSongs?.song || [])
   if (!songs.length) {
     notify('message.noTopSongsFound', 'warning')
     return
@@ -26,7 +34,7 @@ export const playShuffle = async (dataProvider, dispatch, id) => {
   const res = await dataProvider.getList('song', {
     pagination: { page: 1, perPage: 500 },
     sort: { field: 'random', order: 'ASC' },
-    filter: { album_artist_id: id, missing: false },
+    filter: { album_artist_id: id, missing: false, recommended: true },
   })
 
   const data = {}

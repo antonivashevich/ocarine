@@ -87,12 +87,22 @@ func (r *playlistTrackRepository) CountAll(ctx context.Context, options ...model
 	return r.count(ctx, query, options...)
 }
 
+func (r *playlistTrackRepository) visibleTracks(ctx context.Context, options ...rest.QueryOptions) model.QueryOptions {
+	opts := r.parseRestOptions(ctx, options...)
+	visible := recommendedTracks(ctx, "f")
+	if opts.Filters != nil {
+		visible = And{opts.Filters, visible}
+	}
+	opts.Filters = visible
+	return opts
+}
+
 func (r *playlistTrackRepository) Count(ctx context.Context, options ...rest.QueryOptions) (int64, error) {
 	query := Select().
 		LeftJoin("media_file f on f.id = media_file_id").
 		Where(Eq{"playlist_id": r.playlistId})
 	query = r.applyLibraryFilter(ctx, query, "f")
-	return r.count(ctx, query, r.parseRestOptions(ctx, options...))
+	return r.count(ctx, query, r.visibleTracks(ctx, options...))
 }
 
 func (r *playlistTrackRepository) Read(ctx context.Context, id string) (*model.PlaylistTrack, error) {
@@ -169,7 +179,7 @@ func (r *playlistTrackRepository) selectColumn(ctx context.Context, column SQL, 
 }
 
 func (r *playlistTrackRepository) ReadAll(ctx context.Context, options ...rest.QueryOptions) ([]model.PlaylistTrack, error) {
-	return r.GetAll(ctx, r.parseRestOptions(ctx, options...))
+	return r.GetAll(ctx, r.visibleTracks(ctx, options...))
 }
 
 func (r *playlistTrackRepository) Add(ctx context.Context, mediaFileIds []string) (int, error) {
