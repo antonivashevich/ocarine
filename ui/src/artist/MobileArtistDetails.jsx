@@ -3,7 +3,7 @@ import { Typography, Collapse } from '@material-ui/core'
 import { makeStyles } from '@material-ui/core/styles'
 import Card from '@material-ui/core/Card'
 import config from '../config'
-import { LoveButton, RatingField, ImageUploadOverlay } from '../common'
+import { LoveButton, ImageUploadOverlay } from '../common'
 import Lightbox from 'react-image-lightbox'
 import subsonic from '../subsonic'
 import { SafeHTML } from '../common/SafeHTML'
@@ -80,12 +80,18 @@ const useStyles = makeStyles(
   { name: 'NDMobileArtistDetails' },
 )
 
-const MobileArtistDetails = ({ biography, record }) => {
+const MobileArtistDetails = ({ biography, record, genres = [] }) => {
   const img = subsonic.getCoverArtUrl(record, 800)
   const [expanded, setExpanded] = useState(false)
   const classes = useStyles({ img, expanded })
   const title = record.name
   const [isLightboxOpen, setLightboxOpen] = useState(false)
+  const metaParts = [
+    record.albumCount > 0 && `${record.albumCount} albums`,
+    record.songCount > 0 && `${record.songCount} tracks`,
+    record.playCount > 0 && `${record.playCount} plays`,
+    ...genres.slice(0, 3),
+  ].filter(Boolean)
 
   return (
     <>
@@ -120,26 +126,31 @@ const MobileArtistDetails = ({ biography, record }) => {
                 color="primary"
               />
             </Typography>
-            {config.enableStarRating && (
-              <RatingField
-                record={record}
-                resource={'artist'}
-                size={'small'}
-                className={classes.rating}
-              />
+            {metaParts.length > 0 && (
+              <Typography
+                variant="caption"
+                style={{ color: '#c4b8ff', marginTop: 4 }}
+              >
+                {metaParts.join(' · ')}
+              </Typography>
             )}
           </div>
         </div>
       </div>
-      <div className={classes.biography}>
-        <Collapse collapsedHeight={'1.5em'} in={expanded} timeout={'auto'}>
-          <Typography variant={'body1'} onClick={() => setExpanded(!expanded)}>
-            <span>
-              <SafeHTML>{biography}</SafeHTML>
-            </span>
-          </Typography>
-        </Collapse>
-      </div>
+      {biography && (
+        <div className={classes.biography}>
+          <Collapse collapsedHeight={'1.5em'} in={expanded} timeout={'auto'}>
+            <Typography
+              variant={'body1'}
+              onClick={() => setExpanded(!expanded)}
+            >
+              <span>
+                <SafeHTML>{biography}</SafeHTML>
+              </span>
+            </Typography>
+          </Collapse>
+        </div>
+      )}
       {isLightboxOpen && (
         <Lightbox
           imagePadding={50}

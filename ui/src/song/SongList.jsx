@@ -1,4 +1,5 @@
 import { FavouritesSwitch } from '../common/FavouritesSwitch'
+import { HistorySwitch } from '../common/HistorySwitch'
 import { useMemo } from 'react'
 import {
   AutocompleteArrayInput,
@@ -145,7 +146,12 @@ const SongList = (props) => {
   const location = useLocation()
   const favourites =
     config.enableFavourites && location.pathname === '/song/starred'
-  const filter = favourites ? { starred: true } : props.filter
+  const historyView = location.pathname === '/song/history'
+  const filter = favourites
+    ? { starred: true }
+    : historyView
+      ? { played: true, missing: false }
+      : props.filter
 
   const handleRowClick = (id, basePath, record) => {
     dispatch(setTrack(record))
@@ -233,16 +239,25 @@ const SongList = (props) => {
   return (
     <>
       {favourites && <FavouritesSwitch />}
+      {historyView && <HistorySwitch />}
       <List
         {...props}
         filter={filter}
         title={
-          favourites ? <Title subTitle="ocarine.favourites" /> : props.title
+          favourites ? (
+            <Title subTitle="ocarine.favourites" />
+          ) : historyView ? (
+            <Title subTitle="ocarine.history" />
+          ) : (
+            props.title
+          )
         }
         sort={
           favourites
             ? { field: 'starred_at', order: 'DESC' }
-            : { field: 'title', order: 'ASC' }
+            : historyView
+              ? { field: 'play_date', order: 'DESC' }
+              : { field: 'title', order: 'ASC' }
         }
         exporter={false}
         bulkActionButtons={<SongBulkActions />}

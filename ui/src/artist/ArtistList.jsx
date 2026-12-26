@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { FavouritesSwitch } from '../common/FavouritesSwitch'
+import { CollectionSwitch } from '../common/CollectionSwitch'
 import { Redirect, useHistory, useLocation } from 'react-router-dom'
 import {
   Datagrid,
@@ -210,6 +211,7 @@ const ArtistListView = ({ hasShow, hasEdit, hasList, width, ...rest }) => {
 const ArtistList = (props) => {
   const { pathname, search } = useLocation()
   const favourites = config.enableFavourites && pathname === '/artist/starred'
+  const collected = pathname === '/artist/collected'
   if (favourites && !search) {
     return (
       <Redirect to="/artist/starred?sort=starred_at&order=DESC&filter={}" />
@@ -219,11 +221,16 @@ const ArtistList = (props) => {
   return (
     <>
       {favourites && <FavouritesSwitch />}
+      {collected && <CollectionSwitch />}
       <List
         {...props}
         {...(favourites && {
           title: <Title subTitle="ocarine.favourites" />,
           filter: { starred: true },
+        })}
+        {...(collected && {
+          title: <Title subTitle="resources.collection.name" />,
+          filter: { collected: true },
         })}
         sort={
           favourites
@@ -233,7 +240,9 @@ const ArtistList = (props) => {
         exporter={false}
         bulkActionButtons={false}
         filters={<ArtistFilter favourites={favourites} />}
-        filterDefaultValues={favourites ? {} : { role: 'albumartist' }}
+        filterDefaultValues={
+          favourites || collected ? {} : { role: 'albumartist' }
+        }
         actions={<ArtistListActions />}
       >
         <ArtistListView {...props} />

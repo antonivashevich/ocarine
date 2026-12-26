@@ -268,14 +268,19 @@ func adminOnlyMiddleware(next http.Handler) http.Handler {
 func (api *Router) changeCollection(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	collected := r.Method == http.MethodPut
-	err := api.ds.MediaFile().SetCollected(r.Context(), id, collected)
+	state, err := api.ds.MediaFile().SetCollected(r.Context(), id, collected)
 	switch {
 	case errors.Is(err, model.ErrNotFound):
 		http.NotFound(w, r)
 	case err != nil:
 		http.Error(w, http.StatusText(500), 500)
 	default:
-		_ = rest.RespondWithJSON(w, http.StatusOK, map[string]any{"id": id, "collected": collected})
+		_ = rest.RespondWithJSON(w, http.StatusOK, map[string]any{
+			"id":        id,
+			"collected": state.Collected,
+			"manual":    state.Manual,
+			"reasons":   state.Reasons,
+		})
 	}
 }
 
@@ -314,7 +319,7 @@ func (api *Router) changePreference(w http.ResponseWriter, r *http.Request) {
 		if rating == 5 {
 			return tx.MediaFile().CollectTracks(ctx, resource, id)
 		}
-		return nil
+		return tx.MediaFile().UncollectTracks(ctx, resource, id)
 	})
 	switch {
 	case errors.Is(err, model.ErrNotFound):

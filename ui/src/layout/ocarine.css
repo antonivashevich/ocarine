@@ -1009,3 +1009,119 @@ tr:is(:hover, :focus-within) .oc-track-title > button:enabled svg {
     font-size: 13px;
   }
 }
+
+.oc-explore-sub {
+  margin: 4px 0 0;
+  color: var(--oc-muted);
+  font-size: 14px;
+}
+.oc-explore-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.oc-explore-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 20px;
+  background: var(--oc-card);
+  border: 1px solid #ffffff1a;
+  color: var(--oc-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.oc-explore-links a:hover {
+  background: var(--oc-selected);
+  border-color: var(--oc-lavender);
+}
+.oc-explore-empty {
+  color: var(--oc-muted);
+  padding: 24px 0;
+}
+.oc-detail-section {
+  margin: 22px 16px 8px;
+}
+.oc-detail-heading {
+  margin: 0 0 12px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.oc-top-tracks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.oc-top-track {
+  cursor: pointer;
+}
+.oc-top-rank {
+  width: 24px;
+  text-align: center;
+  color: var(--oc-muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  flex: none;
+}
+.oc-top-duration {
+  color: var(--oc-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  margin-right: 4px;
+}
+.oc-similar-artists .oc-card img {
+  border-radius: 50%;
+}
+#oc-results .oc-search-all {
+  justify-content: center;
+  margin-top: 8px;
+  color: var(--oc-lavender);
+  font-weight: 600;
+  border-top: 1px solid #ffffff14;
+  padding-top: 12px;
+  border-radius: 0;
+}
+.oc-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--oc-card);
+  border: 1px solid #ffffff1f;
+  border-radius: 24px;
+  padding: 6px 8px 6px 16px;
+  margin-bottom: 24px;
+}
+.oc-search-bar:focus-within {
+  border-color: var(--oc-lavender);
+}
+.oc-search-bar input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--oc-text);
+  font: 15px inherit;
+}
+.oc-search-bar button {
+  border-radius: 18px;
+  background: var(--oc-accent);
+  color: #fff;
+  padding: 8px 16px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.oc-search-page .oc-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+.oc-search-page [data-disliked='true'] {
+  opacity: 0.72;
+}
+.oc-search-page [data-disliked='true']:hover {
+  opacity: 1;
+}

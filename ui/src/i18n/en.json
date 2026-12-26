@@ -61,7 +61,27 @@
     "collapse": "Minimize player",
     "position": "%{index} of %{count}",
     "retry": "Try again",
-    "add": "Add to queue"
+    "add": "Add to queue",
+    "history": "History",
+    "seeAllResults": "See all results",
+    "topTracks": "Top tracks",
+    "similarArtists": "Similar artists",
+    "relatedAlbums": "More by this artist",
+    "sharedPlaylists": "Shared playlists",
+    "sharedTracks": "Shared tracks",
+    "privatePlaylist": "Private",
+    "publicPlaylist": "Public",
+    "releaseType": {
+      "album": "Albums",
+      "ep": "EPs",
+      "single": "Singles",
+      "live": "Live",
+      "compilation": "Compilations",
+      "soundtrack": "Soundtracks",
+      "remix": "Remixes",
+      "other": "Other releases",
+      "appearances": "Appears on"
+    }
   },
   "languageName": "English",
   "resources": {
@@ -71,7 +91,9 @@
       "add": "Add to My Collection",
       "remove": "Remove from My Collection",
       "added": "Saved to My Collection",
-      "removed": "Removed from My Collection"
+      "removed": "Removed from My Collection",
+      "savedByLike": "Saved via like",
+      "retainedByLike": "Kept in My Collection because it is liked"
     },
     "song": {
       "name": "Song |||| Songs",

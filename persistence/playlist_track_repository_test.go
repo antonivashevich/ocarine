@@ -46,6 +46,51 @@ var _ = Describe("PlaylistTrackRepository", func() {
 		))
 	})
 
+	It("applies track, album, artist preference precedence in playlist views", func() {
+		before, err := repo.ReadAll(ctx)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(before).To(HaveLen(2))
+		songs := NewMediaFileRepository(GetDBXBuilder())
+		albums := NewAlbumRepository(GetDBXBuilder())
+		artists := NewArtistRepository(GetDBXBuilder())
+		first := before[0]
+		DeferCleanup(func() {
+			_ = songs.SetRating(ctx, 0, first.MediaFileID)
+			_ = songs.SetStar(ctx, false, first.MediaFileID)
+			_ = albums.SetRating(ctx, 0, first.AlbumID)
+			_ = albums.SetStar(ctx, false, first.AlbumID)
+			_ = artists.SetRating(ctx, 0, first.ArtistID)
+			_ = artists.SetStar(ctx, true, artistBeatles.ID)
+		})
+
+		// Artist dislike hides the neutral track from playlist views
+		Expect(artists.SetStar(ctx, false, first.ArtistID)).To(Succeed())
+		Expect(artists.SetRating(ctx, 1, first.ArtistID)).To(Succeed())
+		visible, err := repo.ReadAll(ctx)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(visible).To(HaveLen(1))
+		Expect(visible[0].ID).To(Equal(before[1].ID))
+
+		// Direct track like overrides the artist dislike
+		Expect(songs.SetStar(ctx, true, first.MediaFileID)).To(Succeed())
+		visible, err = repo.ReadAll(ctx)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(visible).To(HaveLen(2))
+
+		// Album like also overrides artist dislike when track is neutral
+		Expect(songs.SetStar(ctx, false, first.MediaFileID)).To(Succeed())
+		Expect(albums.SetStar(ctx, true, first.AlbumID)).To(Succeed())
+		visible, err = repo.ReadAll(ctx)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(visible).To(HaveLen(2))
+
+		// Direct track dislike overrides album like
+		Expect(songs.SetRating(ctx, 1, first.MediaFileID)).To(Succeed())
+		visible, err = repo.ReadAll(ctx)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(visible).To(HaveLen(1))
+	})
+
 	Describe("GetCursor", func() {
 		It("yields the same tracks as GetAll", func() {
 			opts := model.QueryOptions{Sort: "id"}

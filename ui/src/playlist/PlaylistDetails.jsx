@@ -153,9 +153,27 @@ const PlaylistDetails = (props) => {
                   <DurationField record={record} source={'duration'} />
                   {' · '}
                   <SizeField record={record} source={'size'} />
+                  {record.ownerName ? ` · ${record.ownerName}` : ''}
+                  {' · '}
+                  {translate(
+                    record.public
+                      ? 'ocarine.publicPlaylist'
+                      : 'ocarine.privatePlaylist',
+                  )}
                 </span>
               ) : (
-                <span>&nbsp;</span>
+                <span>
+                  {[
+                    record.ownerName,
+                    translate(
+                      record.public
+                        ? 'ocarine.publicPlaylist'
+                        : 'ocarine.privatePlaylist',
+                    ),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
               )}
             </Typography>
             <CollapsibleComment record={record} />

@@ -5,7 +5,7 @@ import Card from '@material-ui/core/Card'
 import CardContent from '@material-ui/core/CardContent'
 import ArtistExternalLinks from './ArtistExternalLink'
 import config from '../config'
-import { LoveButton, RatingField, ImageUploadOverlay } from '../common'
+import { LoveButton, ImageUploadOverlay } from '../common'
 import Lightbox from 'react-image-lightbox'
 import ExpandInfoDialog from '../dialogs/ExpandInfoDialog'
 import AlbumInfo from '../album/AlbumInfo'
@@ -72,6 +72,11 @@ const useStyles = makeStyles(
     rating: {
       marginTop: '5px',
     },
+    metaLine: {
+      color: '#a1a1aa',
+      fontSize: '0.875rem',
+      marginTop: '6px',
+    },
     artistName: {
       wordBreak: 'break-word',
     },
@@ -79,11 +84,22 @@ const useStyles = makeStyles(
   { name: 'NDDesktopArtistDetails' },
 )
 
-const DesktopArtistDetails = ({ artistInfo, record, biography }) => {
+const DesktopArtistDetails = ({
+  artistInfo,
+  record,
+  biography,
+  genres = [],
+}) => {
   const [expanded, setExpanded] = useState(false)
   const classes = useStyles()
   const title = record.name
   const [isLightboxOpen, setLightboxOpen] = useState(false)
+  const statsParts = [
+    record.albumCount > 0 && `${record.albumCount} albums`,
+    record.songCount > 0 && `${record.songCount} tracks`,
+    record.playCount > 0 && `${record.playCount} plays`,
+  ].filter(Boolean)
+  const metaParts = [...statsParts, ...genres.slice(0, 4)]
 
   return (
     <div className={classes.root}>
@@ -118,31 +134,28 @@ const DesktopArtistDetails = ({ artistInfo, record, biography }) => {
                 color="primary"
               />
             </Typography>
-            {config.enableStarRating && (
-              <div>
-                <RatingField
-                  record={record}
-                  resource={'artist'}
-                  size={'small'}
-                  className={classes.rating}
-                />
-              </div>
-            )}
-            <Collapse
-              collapsedHeight={'4.5em'}
-              in={expanded}
-              timeout={'auto'}
-              className={classes.biography}
-            >
-              <Typography
-                variant={'body1'}
-                onClick={() => setExpanded(!expanded)}
-              >
-                <span>
-                  <SafeHTML>{biography}</SafeHTML>
-                </span>
+            {metaParts.length > 0 && (
+              <Typography variant="body2" className={classes.metaLine}>
+                {metaParts.join(' · ')}
               </Typography>
-            </Collapse>
+            )}
+            {biography && (
+              <Collapse
+                collapsedHeight={'4.5em'}
+                in={expanded}
+                timeout={'auto'}
+                className={classes.biography}
+              >
+                <Typography
+                  variant={'body1'}
+                  onClick={() => setExpanded(!expanded)}
+                >
+                  <span>
+                    <SafeHTML>{biography}</SafeHTML>
+                  </span>
+                </Typography>
+              </Collapse>
+            )}
           </CardContent>
           <Typography component={'div'} className={classes.button}>
             {config.enableExternalServices && (

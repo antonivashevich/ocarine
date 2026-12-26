@@ -122,11 +122,17 @@ export const SongContextMenu = ({
       ),
       action: async () => {
         try {
-          await dataProvider.setCollected(songId, !collected)
+          const res = await dataProvider.setCollected(songId, !collected)
+          const stillCollected =
+            res?.data?.collected !== undefined
+              ? !!res.data.collected
+              : !collected
           notify(
-            collected
-              ? 'resources.collection.removed'
-              : 'resources.collection.added',
+            collected && stillCollected
+              ? 'resources.collection.retainedByLike'
+              : stillCollected
+                ? 'resources.collection.added'
+                : 'resources.collection.removed',
             'info',
           )
           refresh()

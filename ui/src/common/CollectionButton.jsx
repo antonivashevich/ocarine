@@ -14,22 +14,39 @@ export function CollectionButton({ record, onChange }) {
   const refresh = useRefresh()
   const [busy, setBusy] = useState(false)
   if (!record || record.missing) return null
+  const songId = record.mediaFileId || record.id
   const saved = !!record.collected
+  const reasons = record.collectionReasons || []
+  const manualOnly =
+    !reasons.length || (reasons.length === 1 && reasons[0] === 'manual')
+  const keptByLike = saved && !reasons.includes('manual') && reasons.length > 0
   const Icon = saved ? RiCheckboxCircleFill : RiAddCircleLine
   const label = t(
-    saved ? 'resources.collection.remove' : 'resources.collection.add',
+    keptByLike
+      ? 'resources.collection.savedByLike'
+      : saved
+        ? 'resources.collection.remove'
+        : 'resources.collection.add',
   )
 
   const toggle = async (event) => {
     event.stopPropagation()
     setBusy(true)
     try {
-      await provider.setCollected(record.id, !saved)
-      notify(
-        saved ? 'resources.collection.removed' : 'resources.collection.added',
-        'info',
-      )
-      if (onChange) onChange(record, !saved)
+      const res = await provider.setCollected(songId, !saved)
+      const stillCollected =
+        res?.data?.collected !== undefined ? !!res.data.collected : !saved
+      if (saved && stillCollected && !manualOnly) {
+        notify('resources.collection.retainedByLike', 'info')
+      } else {
+        notify(
+          stillCollected
+            ? 'resources.collection.added'
+            : 'resources.collection.removed',
+          'info',
+        )
+      }
+      if (onChange) onChange(record, stillCollected, res?.data?.reasons)
       else refresh()
     } catch {
       notify('ra.page.error', 'warning')

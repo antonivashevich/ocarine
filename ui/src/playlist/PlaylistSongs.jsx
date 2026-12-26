@@ -29,6 +29,7 @@ import {
   RatingField,
 } from '../common'
 import { AlbumLinkField } from '../song/AlbumLinkField'
+import { CollectionButton } from '../common/CollectionButton'
 import { playTracks } from '../actions'
 import PlaylistSongBulkActions from './PlaylistSongBulkActions'
 import ExpandInfoDialog from '../dialogs/ExpandInfoDialog'
@@ -231,6 +232,7 @@ const PlaylistSongs = ({ playlistId, readOnly, actions, ...props }) => {
               classes={{ row: classes.row }}
             >
               {columns}
+              <CollectionButton sortable={false} addLabel={false} />
               <SongContextMenu
                 onAddToPlaylist={onAddToPlaylist}
                 showLove={true}

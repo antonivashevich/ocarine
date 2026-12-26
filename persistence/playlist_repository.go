@@ -375,7 +375,7 @@ func (r *playlistRepository) enqueueCoverRebuild(ctx context.Context, id string)
 func (r *playlistRepository) tracksQuery(ctx context.Context, query SelectBuilder, id string) SelectBuilder {
 	query = r.applyLibraryFilter(ctx, query, "f")
 	userID := loggedUser(ctx).ID
-	return query.
+	sel := query.
 		Columns(
 			"coalesce(starred, 0) as starred",
 			"starred_at",
@@ -395,6 +395,12 @@ func (r *playlistRepository) tracksQuery(ctx context.Context, query SelectBuilde
 		Join("media_file f on f.id = media_file_id").
 		Join("library on f.library_id = library.id").
 		Where(Eq{"playlist_id": id})
+	if userID != "" && userID != invalidUserId {
+		sel = sel.
+			Column(Expr("EXISTS (SELECT 1 FROM personal_collection WHERE user_id = ? AND media_file_id = f.id) AS collected", userID)).
+			Column(Expr("COALESCE((SELECT GROUP_CONCAT(DISTINCT reason) FROM personal_collection_reason WHERE user_id = ? AND media_file_id = f.id), '') AS collection_reasons_csv", userID))
+	}
+	return sel
 }
 
 func (r *playlistRepository) loadTracks(ctx context.Context, query SelectBuilder, id string) (model.PlaylistTracks, error) {

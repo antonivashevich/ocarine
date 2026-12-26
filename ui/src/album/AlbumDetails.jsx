@@ -28,7 +28,6 @@ import {
   DurationField,
   formatRange,
   LoveButton,
-  RatingField,
   SizeField,
   useAlbumsPerPage,
 } from '../common'
@@ -221,12 +220,23 @@ export const Details = (props) => {
 
 const AlbumDetails = (props) => {
   const record = useRecordContext(props)
+  const translate = useTranslate()
   const isXsmall = useMediaQuery((theme) => theme.breakpoints.down('xs'))
   const isDesktop = useMediaQuery((theme) => theme.breakpoints.up('lg'))
   const classes = useStyles()
   const [expanded, setExpanded] = useState(false)
   const [albumInfo, setAlbumInfo] = useState()
   const [isLightboxOpen, setLightboxOpen] = useState(false)
+
+  const creditRoles = Object.entries(record?.participants || {})
+    .filter(
+      ([role, list]) =>
+        role !== 'albumartist' && role !== 'artist' && list?.length,
+    )
+    .map(
+      ([role, list]) =>
+        `${translate(`resources.artist.roles.${role}`, { smart_count: list.length, _: role })}: ${list.map((p) => p.name).join(', ')}`,
+    )
 
   let notes = albumInfo?.notes || record.notes
 
@@ -293,14 +303,23 @@ const AlbumDetails = (props) => {
             <Typography component={'div'} className={classes.recordMeta}>
               <Details />
             </Typography>
-            {config.enableStarRating && (
-              <div>
-                <RatingField
-                  record={record}
-                  resource={'album'}
-                  size={isDesktop ? 'medium' : 'small'}
-                />
-              </div>
+            {props.qualitySummary && (
+              <Typography
+                variant="caption"
+                component="div"
+                style={{ color: '#a1a1aa', marginTop: 4 }}
+              >
+                {props.qualitySummary}
+              </Typography>
+            )}
+            {creditRoles.length > 0 && (
+              <Typography
+                variant="caption"
+                component="div"
+                style={{ color: '#a1a1aa', marginTop: 4 }}
+              >
+                {creditRoles.join(' · ')}
+              </Typography>
             )}
             {isDesktop ? (
               <GenreList />

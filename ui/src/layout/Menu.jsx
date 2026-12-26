@@ -3,7 +3,12 @@ import { useSelector } from 'react-redux'
 import { Divider, makeStyles } from '@material-ui/core'
 import clsx from 'clsx'
 import { useTranslate, MenuItemLink, getResources } from 'react-admin'
-import { RiHome5Line, RiArrowDownSLine } from 'react-icons/ri'
+import {
+  RiHome5Line,
+  RiArrowDownSLine,
+  RiCompass3Line,
+  RiHistoryLine,
+} from 'react-icons/ri'
 import FavoriteBorderIcon from '@material-ui/icons/FavoriteBorder'
 import ViewListIcon from '@material-ui/icons/ViewList'
 import AlbumIcon from '@material-ui/icons/Album'
@@ -90,9 +95,20 @@ const Menu = ({ dense = false }) => {
       key={resource.name}
       to={`/${resource.name}`}
       exact={resource.name === 'song'}
-      isActive={(match, { pathname }) =>
-        Boolean(match) && pathname !== '/artist/starred'
-      }
+      isActive={(match, { pathname }) => {
+        if (resource.name === 'collection') {
+          return (
+            pathname === '/collection' ||
+            pathname === '/album/collected' ||
+            pathname === '/artist/collected'
+          )
+        }
+        return (
+          Boolean(match) &&
+          pathname !== '/artist/starred' &&
+          pathname !== '/artist/collected'
+        )
+      }}
       activeClassName={classes.active + ' oc-active'}
       primaryText={translatedResourceName(resource, translate)}
       leftIcon={resource.icon || <ViewListIcon />}
@@ -164,11 +180,34 @@ const Menu = ({ dense = false }) => {
             dense={dense}
           />
         )}
-        {renderAlbumMenuItemLink('recentlyPlayed', albumLists.recentlyPlayed)}
+        <MenuItemLink
+          to="/song/history"
+          isActive={(_, { pathname }) =>
+            pathname === '/song/history' || pathname === '/album/recentlyPlayed'
+          }
+          activeClassName={classes.active + ' oc-active'}
+          primaryText={translate('ocarine.history')}
+          leftIcon={<RiHistoryLine size={20} />}
+          sidebarIsOpen={open}
+          dense={dense}
+        />
+        {!config.devSidebarPlaylists &&
+          resources
+            .filter(subItems('playlist'))
+            .map(renderResourceMenuItemLink)}
       </NavigationGroup>
       <Divider />
       <NavigationGroup open={open} label={translate('ocarine.library')}>
         {open && <LibrarySelector />}
+        <MenuItemLink
+          to="/explore"
+          exact
+          activeClassName={classes.active + ' oc-active'}
+          primaryText={translate('ocarine.library')}
+          leftIcon={<RiCompass3Line size={20} />}
+          sidebarIsOpen={open}
+          dense={dense}
+        />
         <SubMenu
           handleToggle={() => handleToggle('menuAlbumList')}
           isOpen={state.menuAlbumList}
@@ -186,7 +225,7 @@ const Menu = ({ dense = false }) => {
           .filter(subItems(undefined))
           .map(renderResourceMenuItemLink)}
       </NavigationGroup>
-      {config.devSidebarPlaylists && open ? (
+      {config.devSidebarPlaylists && open && (
         <>
           <Divider />
           <PlaylistsSubMenu
@@ -196,8 +235,6 @@ const Menu = ({ dense = false }) => {
             dense={dense}
           />
         </>
-      ) : (
-        resources.filter(subItems('playlist')).map(renderResourceMenuItemLink)
       )}
     </div>
   )

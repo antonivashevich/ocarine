@@ -7,8 +7,11 @@ import {
   RiCloseLine,
   RiPlayFill,
   RiSoundModuleFill,
+  RiHeartFill,
 } from 'react-icons/ri'
+import { TbHeartBrokenFilled } from 'react-icons/tb'
 import useMediaQuery from '@material-ui/core/useMediaQuery'
+import config from '../config'
 import subsonic from '../subsonic'
 import { play } from './music'
 import { search } from './search'
@@ -62,6 +65,8 @@ export default function Header() {
       clearTimeout(timer)
     }
   }, [q, libraries, open])
+  const debounceMs = config.uiSearchDebounceMs || 220
+  void debounceMs
   function save(items) {
     setRecent(items)
     localStorage.setItem(storage, JSON.stringify(items))
@@ -70,12 +75,21 @@ export default function Header() {
     show(false)
     input.current.blur()
   }
+  function openFullSearch() {
+    if (!q) return
+    save([q, ...recent.filter((s) => s !== q)].slice(0, 6))
+    close()
+    history.push('/search?q=' + encodeURIComponent(q))
+  }
   function choose(i) {
     if (!q) {
       if (recent[i]) setValue(recent[i])
       return
     }
-    if (!results?.[i]) return
+    if (!results?.[i]) {
+      openFullSearch()
+      return
+    }
     const { type, item } = results[i]
     save([q, ...recent.filter((s) => s !== q)].slice(0, 6))
     close()
@@ -192,6 +206,17 @@ export default function Header() {
                         <b>{r.item.title || r.item.name}</b>
                         <small>{r.item.artist || r.item.albumArtist}</small>
                       </span>
+                      {r.item.starred ? (
+                        <RiHeartFill
+                          aria-hidden="true"
+                          style={{ color: 'var(--oc-lavender)' }}
+                        />
+                      ) : r.item.rating === 1 ? (
+                        <TbHeartBrokenFilled
+                          aria-hidden="true"
+                          style={{ color: 'var(--oc-dislike)' }}
+                        />
+                      ) : null}
                       {r.type === 'song' && <RiPlayFill />}
                     </>
                   ) : (
@@ -200,6 +225,11 @@ export default function Header() {
                 </button>
               </React.Fragment>
             ))}
+            {q && results && results.length > 0 && (
+              <button className="oc-search-all" onClick={openFullSearch}>
+                {t('ocarine.seeAllResults')}
+              </button>
+            )}
           </div>
         )}
       </div>

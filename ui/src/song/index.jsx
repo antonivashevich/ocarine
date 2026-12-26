@@ -2,6 +2,7 @@ import React from 'react'
 import SongList from './SongList'
 import LibraryMusicIcon from '@material-ui/icons/LibraryMusic'
 import { Title } from '../common/Title'
+import { CollectionSwitch } from '../common/CollectionSwitch'
 import { useTranslate } from 'react-admin'
 import { Box, Typography } from '@material-ui/core'
 import MusicNoteOutlinedIcon from '@material-ui/icons/MusicNoteOutlined'
@@ -35,11 +36,14 @@ const CollectionEmpty = () => {
 }
 
 export const CollectionList = (props) => (
-  <SongList
-    {...props}
-    resource="song"
-    filter={{ collected: true, missing: false }}
-    title={<Title subTitle="resources.collection.name" />}
-    empty={<CollectionEmpty />}
-  />
+  <>
+    <CollectionSwitch />
+    <SongList
+      {...props}
+      resource="song"
+      filter={{ collected: true, missing: false }}
+      title={<Title subTitle="resources.collection.name" />}
+      empty={<CollectionEmpty />}
+    />
+  </>
 )

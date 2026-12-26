@@ -5,6 +5,8 @@ import {
   Button,
   sanitizeListRestProps,
   TopToolbar,
+  useDataProvider,
+  useNotify,
   useRecordContext,
   useTranslate,
 } from 'react-admin'
@@ -12,6 +14,7 @@ import { useMediaQuery, makeStyles } from '@material-ui/core'
 import PlayArrowIcon from '@material-ui/icons/PlayArrow'
 import ShuffleIcon from '@material-ui/icons/Shuffle'
 import CloudDownloadOutlinedIcon from '@material-ui/icons/CloudDownloadOutlined'
+import { IoIosRadio } from 'react-icons/io'
 import { RiPlayListAddFill, RiPlayList2Fill } from 'react-icons/ri'
 import PlaylistAddIcon from '@material-ui/icons/PlaylistAdd'
 import ShareIcon from '@material-ui/icons/Share'
@@ -28,6 +31,7 @@ import {
 import { formatBytes } from '../utils'
 import config from '../config'
 import { RefreshMetadataButton, ToggleFieldsMenu } from '../common'
+import { playSimilar } from '../common/playbackActions'
 
 const useStyles = makeStyles({
   toolbar: { display: 'flex', justifyContent: 'space-between', width: '100%' },
@@ -52,6 +56,8 @@ const AlbumActions = ({
 }) => {
   const dispatch = useDispatch()
   const translate = useTranslate()
+  const dataProvider = useDataProvider()
+  const notify = useNotify()
   const classes = useStyles()
   const isDesktop = useMediaQuery((theme) => theme.breakpoints.up('md'))
   const isNotSmall = useMediaQuery((theme) => theme.breakpoints.up('sm'))
@@ -85,6 +91,14 @@ const AlbumActions = ({
     dispatch(openDownloadMenu(record, DOWNLOAD_MENU_ALBUM))
   }, [dispatch, record])
 
+  const handleRadio = React.useCallback(() => {
+    const firstId = ids?.[0]
+    if (!firstId || !data?.[firstId]) return
+    playSimilar(dataProvider, dispatch, notify, firstId, {
+      seedRecord: data[firstId],
+    }).catch(() => notify('ra.page.error', 'warning'))
+  }, [dataProvider, dispatch, notify, ids, data])
+
   return (
     <TopToolbar className={className} {...sanitizeListRestProps(rest)}>
       <div className={classes.toolbar}>
@@ -101,6 +115,14 @@ const AlbumActions = ({
           >
             <ShuffleIcon />
           </AlbumButton>
+          {config.enableExternalServices && ids?.length > 0 && (
+            <AlbumButton
+              onClick={handleRadio}
+              label={translate('resources.artist.actions.radio')}
+            >
+              <IoIosRadio />
+            </AlbumButton>
+          )}
           <AlbumButton
             onClick={handlePlayNext}
             label={translate('resources.album.actions.playNext')}

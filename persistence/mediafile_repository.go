@@ -26,9 +26,10 @@ type mediaFileRepository struct {
 }
 
 type dbMediaFile struct {
-	*model.MediaFile `structs:",flatten"`
-	Participants     string `structs:"-" json:"-"`
-	Tags             string `structs:"-" json:"-"`
+	*model.MediaFile     `structs:",flatten"`
+	Participants         string `structs:"-" json:"-"`
+	Tags                 string `structs:"-" json:"-"`
+	CollectionReasonsCSV string `structs:"-" json:"-"`
 	// These are necessary to map the correct names (rg_*) to the correct fields (RG*)
 	// without using `db` struct tags in the model.MediaFile struct
 	RgAlbumGain *float64 `structs:"-" json:"-"`
@@ -62,6 +63,10 @@ func (m *dbMediaFile) PostScan() error {
 			return fmt.Errorf("parsing media_file from db: %w", err)
 		}
 		m.Genre, m.Genres = m.MediaFile.Tags.ToGenres()
+	}
+	if m.CollectionReasonsCSV != "" {
+		m.CollectionReasons = strings.Split(m.CollectionReasonsCSV, ",")
+		slices.Sort(m.CollectionReasons)
 	}
 	return nil
 }
@@ -125,6 +130,7 @@ var mediaFileFilter = sync.OnceValue(func() map[string]filterFunc {
 		"title":      fullTextFilter("media_file", "mbz_recording_id", "mbz_release_track_id"),
 		"starred":    annotationBoolFilter("starred"),
 		"has_rating": annotationBoolFilter("rating"),
+		"played":     annotationBoolFilter("play_count"),
 		"genre_id":   genreFilter(SongGenres),
 		"missing":    booleanFilter,
 		"artists_id": mediaFileArtistFilter,
@@ -191,7 +197,13 @@ func (r *mediaFileRepository) Put(ctx context.Context, m *model.MediaFile) error
 	if err := r.updateParticipants(ctx, m.ID, m.Participants); err != nil {
 		return err
 	}
-	return r.updateTags(ctx, m.ID, m.Tags)
+	if err := r.updateTags(ctx, m.ID, m.Tags); err != nil {
+		return err
+	}
+	if !m.Missing {
+		return r.collectForLikedArtists(ctx, m)
+	}
+	return nil
 }
 
 func (r *mediaFileRepository) UpdateProbeData(ctx context.Context, id string, data string) error {
@@ -204,6 +216,11 @@ func (r *mediaFileRepository) selectMediaFile(ctx context.Context, options ...mo
 		LeftJoin("library on media_file.library_id = library.id")
 	sql = r.withAnnotation(ctx, sql, "media_file.id")
 	sql = r.withBookmark(ctx, sql, "media_file.id")
+	if userID := loggedUser(ctx).ID; userID != "" && userID != invalidUserId {
+		sql = sql.
+			Column(Expr("EXISTS (SELECT 1 FROM personal_collection WHERE user_id = ? AND media_file_id = media_file.id) AS collected", userID)).
+			Column(Expr("COALESCE((SELECT GROUP_CONCAT(DISTINCT reason) FROM personal_collection_reason WHERE user_id = ? AND media_file_id = media_file.id), '') AS collection_reasons_csv", userID))
+	}
 	return r.applyLibraryFilter(ctx, sql)
 }
 
@@ -425,6 +442,14 @@ func (r *mediaFileRepository) ReassignReferences(ctx context.Context, prevID, ne
 	if _, err := r.executeSQL(ctx, buf); err != nil {
 		return fmt.Errorf("reassigning buffered scrobbles: %w", err)
 	}
+	pcr := Expr("update or ignore personal_collection_reason set media_file_id = ? where media_file_id = ?", newID, prevID)
+	if _, err := r.executeSQL(ctx, pcr); err != nil {
+		return fmt.Errorf("reassigning collection reasons: %w", err)
+	}
+	pc := Expr("update or ignore personal_collection set media_file_id = ? where media_file_id = ?", newID, prevID)
+	if _, err := r.executeSQL(ctx, pc); err != nil {
+		return fmt.Errorf("reassigning collection membership: %w", err)
+	}
 	return nil
 }
 
@@ -463,6 +488,13 @@ func (r *mediaFileRepository) MarkMissing(ctx context.Context, missing bool, mfs
 			return err
 		}
 		log.Debug(ctx, "Marked missing mediafiles", "total", c, "ids", chunk)
+	}
+	if !missing {
+		for _, mf := range mfs {
+			if err := r.collectForLikedArtists(ctx, mf); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }
@@ -608,45 +640,199 @@ func (r *mediaFileRepository) Count(ctx context.Context, options ...rest.QueryOp
 	return r.CountAll(ctx, r.parseRestOptions(ctx, options...))
 }
 
+func collectionReasonForResource(resource, id string) (string, string, error) {
+	switch resource {
+	case "song":
+		return "song_like", "", nil
+	case "album":
+		return "album_like", id, nil
+	case "artist":
+		return "artist_like", id, nil
+	default:
+		return "", "", model.ErrNotFound
+	}
+}
+
+func trackArtistIDs(m *model.MediaFile) []string {
+	seen := map[string]struct{}{}
+	add := func(id string) {
+		if id != "" {
+			seen[id] = struct{}{}
+		}
+	}
+	add(m.ArtistID)
+	add(m.AlbumArtistID)
+	for _, role := range []model.Role{model.RoleArtist, model.RoleAlbumArtist} {
+		for _, p := range m.Participants[role] {
+			add(p.ID)
+		}
+	}
+	return slices.Sorted(maps.Keys(seen))
+}
+
+func (r *mediaFileRepository) collectForLikedArtists(ctx context.Context, m *model.MediaFile) error {
+	if m == nil || m.ID == "" || m.Missing {
+		return nil
+	}
+	artistIDs := trackArtistIDs(m)
+	if len(artistIDs) == 0 {
+		return nil
+	}
+	_, err := r.executeSQL(ctx, Insert("personal_collection_reason").
+		Columns("user_id", "media_file_id", "reason", "source_id").
+		Select(
+			Select().
+				Columns("a.user_id").
+				Column(Expr("?", m.ID)).
+				Column(Expr("'artist_like'")).
+				Columns("a.item_id").
+				From("annotation a").
+				Where(And{
+					Eq{"a.item_type": "artist"},
+					Eq{"a.starred": true},
+					Eq{"a.item_id": artistIDs},
+					Or{
+						Expr("EXISTS (SELECT 1 FROM user u WHERE u.id = a.user_id AND u.is_admin = 1)"),
+						Expr("EXISTS (SELECT 1 FROM user_library ul WHERE ul.user_id = a.user_id AND ul.library_id = ?)", m.LibraryID),
+					},
+				}),
+		).
+		Suffix("ON CONFLICT DO NOTHING"))
+	if err != nil {
+		return err
+	}
+	_, err = r.executeSQL(ctx, Insert("personal_collection").
+		Columns("user_id", "media_file_id").
+		Select(
+			Select("DISTINCT user_id", "media_file_id").
+				From("personal_collection_reason").
+				Where(Eq{"media_file_id": m.ID}),
+		).
+		Suffix("ON CONFLICT DO NOTHING"))
+	return err
+}
+
+func (r *mediaFileRepository) syncCollectionMembership(ctx context.Context, userID string, trackIDs ...string) error {
+	del := Delete("personal_collection").Where(Eq{"user_id": userID}).Where(Expr(
+		"NOT EXISTS (SELECT 1 FROM personal_collection_reason r WHERE r.user_id = personal_collection.user_id AND r.media_file_id = personal_collection.media_file_id)",
+	))
+	if len(trackIDs) > 0 {
+		del = del.Where(Eq{"media_file_id": trackIDs})
+	}
+	_, err := r.executeSQL(ctx, del)
+	return err
+}
+
+func (r *mediaFileRepository) collectionState(ctx context.Context, userID, id string) (model.CollectionState, error) {
+	var reasons []string
+	sel := Select("DISTINCT reason").From("personal_collection_reason").
+		Where(Eq{"user_id": userID, "media_file_id": id}).
+		OrderBy("reason")
+	if err := r.queryAllSlice(ctx, sel, &reasons); err != nil {
+		return model.CollectionState{}, err
+	}
+	return model.CollectionState{
+		Collected: len(reasons) > 0,
+		Manual:    slices.Contains(reasons, "manual"),
+		Reasons:   reasons,
+	}, nil
+}
+
 func (r *mediaFileRepository) CollectTracks(ctx context.Context, resource, id string) error {
 	user := loggedUser(ctx)
 	if user.ID == invalidUserId || user.ID == "" {
 		return model.ErrNotFound
 	}
-	query := r.newSelect(ctx).Column(Expr("?", user.ID)).Columns("media_file.id").Where(Eq{"media_file.missing": false})
-	switch resource {
-	case "song":
-		query = query.Where(Eq{"media_file.id": id})
-	case "album":
-		query = query.Where(Eq{"media_file.album_id": id})
-	case "artist":
-		query = query.Where(Or{Eq{"media_file.artist_id": id}, Eq{"media_file.album_artist_id": id}, mediaFileArtistFilter("", id)})
-	default:
-		return model.ErrNotFound
+	reason, sourceID, err := collectionReasonForResource(resource, id)
+	if err != nil {
+		return err
 	}
-	_, err := r.executeSQL(ctx, Insert("personal_collection").Columns("user_id", "media_file_id").
-		Select(r.applyLibraryFilter(ctx, query)).Suffix("ON CONFLICT DO NOTHING"))
+	baseFilter := func(q SelectBuilder) SelectBuilder {
+		q = q.Where(Eq{"media_file.missing": false})
+		switch resource {
+		case "song":
+			q = q.Where(Eq{"media_file.id": id})
+		case "album":
+			q = q.Where(Eq{"media_file.album_id": id})
+		case "artist":
+			q = q.Where(Or{Eq{"media_file.artist_id": id}, Eq{"media_file.album_artist_id": id}, mediaFileArtistFilter("", id)})
+		}
+		return r.applyLibraryFilter(ctx, q)
+	}
+	reasonQuery := baseFilter(r.newSelect(ctx).Column(Expr("?", user.ID)).Columns("media_file.id").
+		Column(Expr("?", reason)).Column(Expr("?", sourceID)))
+	if _, err := r.executeSQL(ctx, Insert("personal_collection_reason").
+		Columns("user_id", "media_file_id", "reason", "source_id").
+		Select(reasonQuery).Suffix("ON CONFLICT DO NOTHING")); err != nil {
+		return err
+	}
+	memberQuery := baseFilter(r.newSelect(ctx).Column(Expr("?", user.ID)).Columns("media_file.id"))
+	_, err = r.executeSQL(ctx, Insert("personal_collection").Columns("user_id", "media_file_id").
+		Select(memberQuery).Suffix("ON CONFLICT DO NOTHING"))
 	return err
 }
 
-func (r *mediaFileRepository) SetCollected(ctx context.Context, id string, collected bool) error {
+func (r *mediaFileRepository) UncollectTracks(ctx context.Context, resource, id string) error {
 	user := loggedUser(ctx)
 	if user.ID == invalidUserId || user.ID == "" {
 		return model.ErrNotFound
 	}
-	file, err := r.Get(ctx, id)
+	reason, sourceID, err := collectionReasonForResource(resource, id)
 	if err != nil {
 		return err
 	}
+	del := Delete("personal_collection_reason").Where(Eq{
+		"user_id":   user.ID,
+		"reason":    reason,
+		"source_id": sourceID,
+	})
+	var trackIDs []string
+	if resource == "song" {
+		del = del.Where(Eq{"media_file_id": id})
+		trackIDs = []string{id}
+	}
+	if _, err := r.executeSQL(ctx, del); err != nil {
+		return err
+	}
+	return r.syncCollectionMembership(ctx, user.ID, trackIDs...)
+}
+
+func (r *mediaFileRepository) SetCollected(ctx context.Context, id string, collected bool) (model.CollectionState, error) {
+	user := loggedUser(ctx)
+	if user.ID == invalidUserId || user.ID == "" {
+		return model.CollectionState{}, model.ErrNotFound
+	}
+	file, err := r.Get(ctx, id)
+	if err != nil {
+		return model.CollectionState{}, err
+	}
 	if collected {
 		if file.Missing {
-			return model.ErrNotFound
+			return model.CollectionState{}, model.ErrNotFound
 		}
-		_, err = r.executeSQL(ctx, Insert("personal_collection").Columns("user_id", "media_file_id").Values(user.ID, id).Suffix("ON CONFLICT DO NOTHING"))
+		if _, err = r.executeSQL(ctx, Insert("personal_collection_reason").
+			Columns("user_id", "media_file_id", "reason", "source_id").
+			Values(user.ID, id, "manual", "").Suffix("ON CONFLICT DO NOTHING")); err != nil {
+			return model.CollectionState{}, err
+		}
+		if _, err = r.executeSQL(ctx, Insert("personal_collection").
+			Columns("user_id", "media_file_id").Values(user.ID, id).Suffix("ON CONFLICT DO NOTHING")); err != nil {
+			return model.CollectionState{}, err
+		}
 	} else {
-		_, err = r.executeSQL(ctx, Delete("personal_collection").Where(Eq{"user_id": user.ID, "media_file_id": id}))
+		if _, err = r.executeSQL(ctx, Delete("personal_collection_reason").Where(Eq{
+			"user_id":       user.ID,
+			"media_file_id": id,
+			"reason":        "manual",
+			"source_id":     "",
+		})); err != nil {
+			return model.CollectionState{}, err
+		}
+		if err = r.syncCollectionMembership(ctx, user.ID, id); err != nil {
+			return model.CollectionState{}, err
+		}
 	}
-	return err
+	return r.collectionState(ctx, user.ID, id)
 }
 
 func (r *mediaFileRepository) Read(ctx context.Context, id string) (*model.MediaFile, error) {
@@ -654,12 +840,7 @@ func (r *mediaFileRepository) Read(ctx context.Context, id string) (*model.Media
 }
 
 func (r *mediaFileRepository) ReadAll(ctx context.Context, options ...rest.QueryOptions) ([]model.MediaFile, error) {
-	opts := r.parseRestOptions(ctx, options...)
-	sq := r.selectMediaFile(ctx, opts).Column(Expr(
-		"EXISTS (SELECT 1 FROM personal_collection WHERE user_id = ? AND media_file_id = media_file.id) AS collected",
-		loggedUser(ctx).ID,
-	))
-	return r.loadMediaFiles(ctx, sq, opts)
+	return r.GetAll(ctx, r.parseRestOptions(ctx, options...))
 }
 
 var _ model.MediaFileRepository = (*mediaFileRepository)(nil)

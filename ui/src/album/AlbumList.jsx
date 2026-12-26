@@ -1,4 +1,6 @@
 import { FavouritesSwitch } from '../common/FavouritesSwitch'
+import { CollectionSwitch } from '../common/CollectionSwitch'
+import { HistorySwitch } from '../common/HistorySwitch'
 import { cloneElement, useRef } from 'react'
 import { useSelector } from 'react-redux'
 import { Redirect, useLocation } from 'react-router-dom'
@@ -217,6 +219,8 @@ const AlbumList = (props) => {
     .replace(/^\//, '')
 
   const favourites = config.enableFavourites && albumListType === 'starred'
+  const collected = albumListType === 'collected'
+  const historyView = albumListType === 'recentlyPlayed'
 
   // Workaround to force album columns to appear the first time.
   // See https://github.com/navidrome/navidrome/pull/923#issuecomment-833004842
@@ -256,11 +260,19 @@ const AlbumList = (props) => {
   return (
     <>
       {favourites && <FavouritesSwitch />}
+      {collected && <CollectionSwitch />}
+      {historyView && <HistorySwitch />}
       <List
         {...props}
         exporter={false}
         bulkActionButtons={false}
-        filter={favourites ? { seed, starred: true } : { seed }}
+        filter={
+          favourites
+            ? { seed, starred: true }
+            : collected
+              ? { seed, collected: true }
+              : { seed }
+        }
         actions={<AlbumListActions />}
         filters={<AlbumFilter favourites={favourites} />}
         perPage={perPage}
@@ -275,6 +287,10 @@ const AlbumList = (props) => {
         title={
           favourites ? (
             <Title subTitle="ocarine.favourites" />
+          ) : collected ? (
+            <Title subTitle="resources.collection.name" />
+          ) : historyView ? (
+            <Title subTitle="ocarine.history" />
           ) : (
             <AlbumListTitle albumListType={albumListType} />
           )

@@ -101,12 +101,13 @@ type MediaFile struct {
 	Tags         Tags         `structs:"tags" json:"tags,omitempty" hash:"ignore"`       // All imported tags from the original file
 	Participants Participants `structs:"participants" json:"participants" hash:"ignore"` // All artists that participated in this track
 
-	Collected bool      `structs:"-" json:"collected,omitempty" hash:"ignore"`
-	Missing   bool      `structs:"missing" json:"missing" hash:"ignore"`      // If the file is not found in the library's FS
-	BirthTime time.Time `structs:"birth_time" json:"birthTime" hash:"ignore"` // Time of file creation (ctime)
-	CreatedAt time.Time `structs:"created_at" json:"createdAt" hash:"ignore"` // Time this entry was created in the DB
-	UpdatedAt time.Time `structs:"updated_at" json:"updatedAt" hash:"ignore"` // Time of file last update (mtime)
-	AddedAt   time.Time `structs:"-" json:"addedAt,omitzero" hash:"ignore"`   // RecentlyAddedAt(), filled on DB reads
+	Collected         bool      `structs:"-" json:"collected,omitempty" hash:"ignore"`
+	CollectionReasons []string  `structs:"-" json:"collectionReasons,omitempty" hash:"ignore"`
+	Missing           bool      `structs:"missing" json:"missing" hash:"ignore"`      // If the file is not found in the library's FS
+	BirthTime         time.Time `structs:"birth_time" json:"birthTime" hash:"ignore"` // Time of file creation (ctime)
+	CreatedAt         time.Time `structs:"created_at" json:"createdAt" hash:"ignore"` // Time this entry was created in the DB
+	UpdatedAt         time.Time `structs:"updated_at" json:"updatedAt" hash:"ignore"` // Time of file last update (mtime)
+	AddedAt           time.Time `structs:"-" json:"addedAt,omitzero" hash:"ignore"`   // RecentlyAddedAt(), filled on DB reads
 }
 
 func (mf MediaFile) FullTitle() string {
@@ -568,9 +569,16 @@ func (mfs MediaFiles) ToM3U8(title string, absolutePaths bool) string {
 
 type MediaFileCursor iter.Seq2[MediaFile, error]
 
+type CollectionState struct {
+	Collected bool     `json:"collected"`
+	Manual    bool     `json:"manual"`
+	Reasons   []string `json:"reasons,omitempty"`
+}
+
 type MediaFileRepository interface {
 	CollectTracks(ctx context.Context, resource, id string) error
-	SetCollected(ctx context.Context, id string, collected bool) error
+	UncollectTracks(ctx context.Context, resource, id string) error
+	SetCollected(ctx context.Context, id string, collected bool) (CollectionState, error)
 	rest.Repository[MediaFile]
 	CountAll(ctx context.Context, options ...QueryOptions) (int64, error)
 	CountBySuffix(ctx context.Context, options ...QueryOptions) (map[string]int64, error)

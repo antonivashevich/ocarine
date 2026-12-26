@@ -18,17 +18,40 @@ import (
 type filterFunc = func(field SQL, value any) Sqlizer
 
 func recommendedTracks(ctx context.Context, table SQL) Sqlizer {
-	return Expr(table+`.id NOT IN (
-		WITH disliked AS (
-			SELECT item_type, item_id FROM annotation WHERE user_id = ? AND rating = 1 AND starred = 0
+	userID := loggedUser(ctx).ID
+	// Resolve the first non-neutral preference in track, album, artist order.
+	return Expr(`CASE
+		WHEN EXISTS (
+			SELECT 1 FROM annotation a
+			WHERE a.user_id = ? AND a.item_type = 'media_file' AND a.item_id = `+table+`.id
+				AND (a.starred = 1 OR a.rating = 1)
+		) THEN EXISTS (
+			SELECT 1 FROM annotation a
+			WHERE a.user_id = ? AND a.item_type = 'media_file' AND a.item_id = `+table+`.id
+				AND a.rating = 1 AND a.starred = 0
 		)
-		SELECT item_id FROM disliked WHERE item_type = 'media_file'
-		UNION ALL SELECT id FROM media_file WHERE album_id IN (SELECT item_id FROM disliked WHERE item_type = 'album')
-		UNION ALL SELECT id FROM media_file WHERE artist_id IN (SELECT item_id FROM disliked WHERE item_type = 'artist')
-			OR album_artist_id IN (SELECT item_id FROM disliked WHERE item_type = 'artist')
-		UNION ALL SELECT media_file_id FROM media_file_artists WHERE role IN ('artist','albumartist')
-			AND artist_id IN (SELECT item_id FROM disliked WHERE item_type = 'artist')
-	)`, loggedUser(ctx).ID)
+		WHEN EXISTS (
+			SELECT 1 FROM annotation a
+			WHERE a.user_id = ? AND a.item_type = 'album' AND a.item_id = `+table+`.album_id
+				AND (a.starred = 1 OR a.rating = 1)
+		) THEN EXISTS (
+			SELECT 1 FROM annotation a
+			WHERE a.user_id = ? AND a.item_type = 'album' AND a.item_id = `+table+`.album_id
+				AND a.rating = 1 AND a.starred = 0
+		)
+		ELSE EXISTS (
+			SELECT 1 FROM annotation a
+			WHERE a.user_id = ? AND a.item_type = 'artist' AND a.rating = 1 AND a.starred = 0
+				AND (
+					a.item_id = `+table+`.artist_id
+					OR a.item_id = `+table+`.album_artist_id
+					OR a.item_id IN (
+						SELECT mfa.artist_id FROM media_file_artists mfa
+						WHERE mfa.media_file_id = `+table+`.id AND mfa.role IN ('artist','albumartist')
+					)
+				)
+		)
+	END = 0`, userID, userID, userID, userID, userID)
 }
 
 func (r *sqlRepository) parseRestFilters(ctx context.Context, options rest.QueryOptions) Sqlizer {
@@ -43,28 +66,57 @@ func (r *sqlRepository) parseRestFilters(ctx context.Context, options rest.Query
 		}
 		f = strings.ToLower(f)
 		if f == "recommended" && v == "true" {
+			userID := loggedUser(ctx).ID
 			switch r.tableName {
 			case "media_file":
 				filters = append(filters, recommendedTracks(ctx, "media_file"))
 			case "artist":
 				filters = append(filters, Expr(`artist.id NOT IN (
 					SELECT item_id FROM annotation WHERE user_id = ? AND item_type = 'artist' AND rating = 1 AND starred = 0
-				)`, loggedUser(ctx).ID))
+				)`, userID))
 			case "album":
-				filters = append(filters, Expr(`album.id NOT IN (
-					WITH disliked AS (
-						SELECT item_type, item_id FROM annotation WHERE user_id = ? AND rating = 1 AND starred = 0
+				// Resolve the first non-neutral preference in album, album-artist order.
+				filters = append(filters, Expr(`CASE
+					WHEN EXISTS (
+						SELECT 1 FROM annotation a
+						WHERE a.user_id = ? AND a.item_type = 'album' AND a.item_id = album.id
+							AND (a.starred = 1 OR a.rating = 1)
+					) THEN EXISTS (
+						SELECT 1 FROM annotation a
+						WHERE a.user_id = ? AND a.item_type = 'album' AND a.item_id = album.id
+							AND a.rating = 1 AND a.starred = 0
 					)
-					SELECT item_id FROM disliked WHERE item_type = 'album'
-					UNION ALL SELECT album_id FROM album_artists WHERE role = 'albumartist'
-						AND artist_id IN (SELECT item_id FROM disliked WHERE item_type = 'artist')
-				)`, loggedUser(ctx).ID))
+					ELSE EXISTS (
+						SELECT 1 FROM annotation a
+						JOIN album_artists aa ON aa.artist_id = a.item_id
+						WHERE a.user_id = ? AND a.item_type = 'artist' AND a.rating = 1 AND a.starred = 0
+							AND aa.album_id = album.id AND aa.role = 'albumartist'
+					)
+				END = 0`, userID, userID, userID))
 			}
 			continue
 		}
-		if r.tableName == "media_file" && f == "collected" {
-			if v == "true" {
-				filters = append(filters, Expr("media_file.id IN (SELECT media_file_id FROM personal_collection WHERE user_id = ?)", loggedUser(ctx).ID))
+		if f == "collected" && v == "true" {
+			userID := loggedUser(ctx).ID
+			switch r.tableName {
+			case "media_file":
+				filters = append(filters, Expr("media_file.id IN (SELECT media_file_id FROM personal_collection WHERE user_id = ?)", userID))
+			case "album":
+				filters = append(filters, Expr("album.id IN (SELECT mf.album_id FROM media_file mf JOIN personal_collection pc ON pc.media_file_id = mf.id WHERE pc.user_id = ?)", userID))
+			case "artist":
+				filters = append(filters, Expr(`artist.id IN (
+					SELECT mfa.artist_id FROM media_file_artists mfa
+					JOIN personal_collection pc ON pc.media_file_id = mfa.media_file_id
+					WHERE pc.user_id = ? AND mfa.role IN ('artist', 'albumartist')
+					UNION
+					SELECT mf.artist_id FROM media_file mf
+					JOIN personal_collection pc ON pc.media_file_id = mf.id
+					WHERE pc.user_id = ?
+					UNION
+					SELECT mf.album_artist_id FROM media_file mf
+					JOIN personal_collection pc ON pc.media_file_id = mf.id
+					WHERE pc.user_id = ?
+				)`, userID, userID, userID))
 			}
 			continue
 		}

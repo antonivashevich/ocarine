@@ -124,6 +124,11 @@ func (r *playlistTrackRepository) Read(ctx context.Context, id string) (*model.P
 		).
 		Join("media_file f on f.id = media_file_id").
 		Where(And{Eq{"playlist_id": r.playlistId}, Eq{"playlist_tracks.id": id}})
+	if userID != "" && userID != invalidUserId {
+		sel = sel.
+			Column(Expr("EXISTS (SELECT 1 FROM personal_collection WHERE user_id = ? AND media_file_id = f.id) AS collected", userID)).
+			Column(Expr("COALESCE((SELECT GROUP_CONCAT(DISTINCT reason) FROM personal_collection_reason WHERE user_id = ? AND media_file_id = f.id), '') AS collection_reasons_csv", userID))
+	}
 	sel = r.applyLibraryFilter(ctx, sel, "f")
 	var trk dbPlaylistTrack
 	err := r.queryOne(ctx, sel, &trk)

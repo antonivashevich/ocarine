@@ -29,6 +29,7 @@ import {
   useResourceRefresh,
   useSelectedFields,
 } from '../common'
+import { CollectionButton } from '../common/CollectionButton'
 import config from '../config'
 import ExpandInfoDialog from '../dialogs/ExpandInfoDialog'
 import { removeAlbumCommentsFromSongs } from './utils.js'
@@ -193,6 +194,7 @@ const AlbumSongs = (props) => {
             classes={{ row: classes.row }}
           >
             {columns}
+            <CollectionButton sortable={false} addLabel={false} />
             <SongContextMenu
               source={'starred'}
               sortable={false}
