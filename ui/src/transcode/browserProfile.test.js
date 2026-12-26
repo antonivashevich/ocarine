@@ -176,4 +176,23 @@ describe('detectBrowserProfile', () => {
       expect(codecs).toEqual(['mp3'])
     })
   })
+
+  it('limits the client bitrate in bits per second and avoids lossless transcodes for a capped stream', () => {
+    mockCanPlayType.mockReturnValue('probably')
+    vi.stubGlobal('navigator', { userAgent: 'Chrome' })
+    const profile = detectBrowserProfile('128')
+    expect(profile.maxAudioBitrate).toBe(128000)
+    expect(profile.transcodingProfiles.map((p) => p.audioCodec)).not.toContain(
+      'flac',
+    )
+  })
+
+  it('respects a metered connection for Auto but leaves an explicit lossless preference uncapped', () => {
+    expect(
+      detectBrowserProfile('auto', { saveData: true }).maxAudioBitrate,
+    ).toBe(64000)
+    expect(
+      detectBrowserProfile('lossless', { saveData: true }).maxAudioBitrate,
+    ).toBeUndefined()
+  })
 })

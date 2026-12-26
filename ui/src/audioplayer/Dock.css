@@ -1,0 +1,326 @@
+.oc-player .oc-dock {
+  background: linear-gradient(115deg, #191525, #101016 46%, #17141f);
+  box-shadow: 0 -10px 38px #0004;
+}
+.oc-player .oc-center .oc-time {
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.oc-player input[type='range'] {
+  appearance: none;
+  height: 20px;
+  margin: 0;
+  background: linear-gradient(
+      to right,
+      var(--oc-lavender) var(--progress),
+      #ffffff30 var(--progress)
+    )
+    center / 100% 4px no-repeat;
+}
+.oc-player input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #f6eeff;
+}
+.oc-player input[type='range']:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.oc-player .oc-quality {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #ffffff24;
+  border-radius: 20px;
+  padding: 0 10px;
+  color: #e0d4ff;
+  background: #ffffff08;
+}
+.oc-quality select {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: 600 12px system-ui;
+  color-scheme: dark;
+  width: fit-content;
+  field-sizing: content;
+  height: 32px;
+  cursor: pointer;
+}
+.oc-quality option {
+  background: #17131f;
+}
+.oc-player .oc-panel,
+.oc-player .oc-panel header {
+  background: #14121c;
+}
+.oc-player .oc-panel {
+  border-left: 1px solid #ffffff15;
+  overscroll-behavior: contain;
+}
+.oc-player .oc-panel header {
+  border-bottom: 1px solid #ffffff14;
+  margin-bottom: 12px;
+}
+.oc-panel .oc-entry {
+  padding: 8px 4px;
+  gap: 0;
+  border-radius: 12px;
+}
+.oc-panel .oc-entry.current {
+  background: #a78bfa20;
+  color: #d9baff;
+}
+.oc-entry em {
+  font: 500 12px system-ui;
+  min-width: 16px;
+  text-align: right;
+  opacity: 0.7;
+}
+.oc-entry img {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.oc-panel .oc-entry button.oc-btn {
+  font-size: 17px;
+}
+.oc-panel .oc-entry button.oc-btn:hover {
+  background: #ffffff14;
+}
+.oc-player .oc-tools {
+  width: auto;
+}
+.oc-player .oc-track {
+  width: min(30%, 420px);
+}
+.oc-player .oc-dock:not(:has(.oc-stage-head)) {
+  display: grid;
+  grid-template-columns: 1fr minmax(270px, 1.3fr) 1fr;
+}
+.oc-player .oc-dock:not(:has(.oc-stage-head)) .oc-track {
+  width: 100%;
+}
+.oc-stage-head {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 24px 4vw;
+  font-size: 12px;
+  color: #d5c6eb;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+.oc-stage-head small {
+  justify-self: end;
+  letter-spacing: normal;
+  font-size: 13px;
+}
+.oc-player .oc-stage-head button.oc-btn {
+  width: 42px;
+  height: 42px;
+  background: #ffffff0d;
+  font-size: 27px;
+}
+.oc-player.oc-expanded .oc-dock {
+  inset: 0;
+  height: auto;
+  padding: 100px 7vw 60px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: minmax(0, min(39vw, 65vh, 600px)) minmax(
+      0,
+      min(39vw, 550px)
+    );
+  grid-template-rows: repeat(5, auto);
+  justify-content: center;
+  align-content: safe center;
+  column-gap: 7vw;
+  row-gap: 20px;
+  background:
+    radial-gradient(ellipse at 16% 40%, #4c2b85 0%, transparent 55%),
+    radial-gradient(ellipse at 90% 130%, #281350, transparent 58%), #0a0811;
+}
+.oc-expanded .oc-track {
+  display: contents;
+}
+.oc-expanded .oc-art {
+  grid-area: 1/1/6/2;
+  position: relative;
+}
+.oc-expanded .oc-art img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 5%;
+  box-shadow:
+    0 32px 80px #04010899,
+    0 0 0 1px #ffffff18;
+}
+.oc-expanded .oc-info {
+  grid-column: 2;
+  min-width: 0;
+  font-size: 20px;
+  color: #e3d8ff;
+  overflow-wrap: anywhere;
+}
+.oc-info h1 {
+  font-size: clamp(34px, 4vw, 70px);
+  font-weight: 750;
+  line-height: 1.04;
+  letter-spacing: -0.05em;
+  color: white;
+  margin: 14px 0;
+}
+.oc-expanded .oc-info small {
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+.oc-info small:last-child {
+  margin-top: 12px;
+}
+.oc-expanded .oc-track ul {
+  display: flex;
+  grid-column: 2;
+}
+.oc-expanded .oc-center {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 20px;
+  grid-column: 2;
+}
+.oc-expanded .oc-center > div {
+  gap: clamp(8px, 2vw, 26px);
+}
+.oc-expanded .oc-center button.oc-btn {
+  display: flex;
+  width: 38px;
+  height: 38px;
+  font-size: 24px;
+}
+.oc-expanded .oc-center button:is(.play, .pause) {
+  width: 62px;
+  height: 62px;
+  font-size: 33px;
+  background: white;
+}
+.oc-expanded .oc-tools {
+  grid-column: 2;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.oc-expanded .oc-tools .mute {
+  display: flex;
+}
+.oc-quality-note {
+  grid-column: 2;
+  text-align: center;
+  font-size: 12px;
+  color: #c3b9d1;
+}
+.oc-expanded .oc-panel {
+  top: 0;
+  bottom: 0;
+  z-index: 1204;
+}
+.oc-shade {
+  position: fixed;
+  inset: 0;
+  background: #03000999;
+  z-index: 1203;
+}
+@media (max-width: 1180px) {
+  .oc-player:not(.oc-expanded) .oc-tools input {
+    display: none;
+  }
+}
+@media (max-width: 980px) {
+  .oc-player:not(.oc-expanded) .oc-quality {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .oc-player .oc-dock:not(:has(.oc-stage-head)) {
+    display: flex;
+  }
+  .oc-player .oc-dock:not(:has(.oc-stage-head)) .oc-track {
+    width: 42%;
+  }
+  .oc-player.oc-expanded .oc-dock {
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    padding: 74px 6vw max(22px, env(safe-area-inset-bottom));
+    gap: 14px;
+  }
+  .oc-expanded .oc-dock > *,
+  .oc-expanded .oc-track > * {
+    flex: none;
+  }
+  .oc-stage-head {
+    padding: 12px 5vw;
+  }
+  .oc-expanded .oc-art {
+    width: min(76vw, 38dvh, 410px);
+  }
+  .oc-expanded .oc-info {
+    width: 100%;
+    text-align: center;
+    font-size: 17px;
+  }
+  .oc-info h1 {
+    font-size: clamp(25px, 6vw, 34px);
+    margin: 7px 0;
+  }
+  .oc-expanded .oc-center {
+    width: min(100%, 440px);
+    gap: 10px;
+  }
+  .oc-expanded .oc-center .oc-time {
+    position: static;
+    margin: 0;
+  }
+  .oc-expanded .oc-center button:is(.play, .pause) {
+    width: 54px;
+    height: 54px;
+  }
+  .oc-expanded .oc-tools {
+    gap: 7px;
+  }
+  .oc-quality-note {
+    max-width: 310px;
+  }
+}
+@media (max-width: 420px) {
+  .oc-entry em {
+    display: none;
+  }
+  .oc-panel .oc-entry button:first-child {
+    gap: 8px;
+  }
+}
+@media (max-height: 710px) and (max-width: 800px) {
+  .oc-player.oc-expanded .oc-dock {
+    gap: 9px;
+    padding-top: 62px;
+    padding-bottom: 12px;
+  }
+  .oc-expanded .oc-art {
+    width: min(70vw, 31dvh);
+  }
+  .oc-expanded .oc-info small:last-child {
+    margin-top: 5px;
+  }
+  .oc-expanded .oc-center {
+    gap: 6px;
+  }
+}

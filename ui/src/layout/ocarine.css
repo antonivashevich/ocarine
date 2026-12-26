@@ -692,21 +692,6 @@ button.oc-collect:disabled {
   font-size: 19px;
   line-height: 1.75;
 }
-.oc-panel.full {
-  top: 0;
-  width: 100%;
-  z-index: 1200;
-  background: radial-gradient(ellipse at top, #453677, #12111b 78%);
-  text-align: center;
-}
-.oc-panel.full header {
-  background: none;
-}
-.oc-art img {
-  width: min(54vh, 78vw);
-  border-radius: 16px;
-  box-shadow: 0 16px 70px #0006;
-}
 .oc-entry {
   padding: 7px;
   gap: 3px;

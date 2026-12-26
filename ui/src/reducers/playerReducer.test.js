@@ -5,6 +5,7 @@ import {
   PLAYER_CURRENT,
   PLAYER_REFRESH_QUEUE,
   clearQueue,
+  removeTrack,
   playNext,
   playTracks,
   setPlayMode,
@@ -314,4 +315,29 @@ describe('playerReducer', () => {
       expect(playerReducer(refreshed, action()).autoPlay).toBe(true)
     })
   })
+})
+
+it('restores the same playing occurrence after reordering duplicate songs', () => {
+  const first = { trackId: 'same', uuid: 'first' }
+  const second = { trackId: 'same', uuid: 'second' }
+  const state = { queue: [first, second], current: second, savedPlayIndex: 1 }
+  const changed = playerReducer(state, {
+    type: PLAYER_SYNC_QUEUE,
+    data: { audioLists: [second, first] },
+  })
+  const restored = playerReducer(
+    { ...changed, current: {} },
+    { type: PLAYER_REFRESH_QUEUE },
+  )
+  expect(restored.playIndex).toBe(0)
+})
+
+it('continues with the successor when deleting the playing entry in the middle', () => {
+  const queue = ['before', 'playing', 'after'].map((uuid) => ({ uuid }))
+  const changed = playerReducer(
+    { queue, savedPlayIndex: 1, current: queue[1] },
+    removeTrack('playing'),
+  )
+  expect(changed.queue.map((item) => item.uuid)).toEqual(['before', 'after'])
+  expect(changed.queue[changed.playIndex].uuid).toBe('after')
 })

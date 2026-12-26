@@ -41,7 +41,23 @@ function isSafari() {
   )
 }
 
-export function detectBrowserProfile() {
+export const bitrates = ['64', '128', '256', '320']
+
+export const qualities = ['auto', ...bitrates, 'lossless', 'original']
+
+export function detectBrowserProfile(
+  quality = 'auto',
+  connection = navigator.connection,
+) {
+  if (quality === 'auto') {
+    if (
+      connection?.saveData ||
+      ['slow-2g', '2g'].includes(connection?.effectiveType)
+    )
+      quality = '64'
+    else if (connection?.effectiveType === '3g') quality = '128'
+  }
+  const cap = bitrates.includes(quality) ? Number(quality) * 1000 : 0
   const audio = new Audio()
 
   const directPlayProfiles = probeSupported(audio, CODEC_PROBES).map(
@@ -59,7 +75,7 @@ export function detectBrowserProfile() {
     : TRANSCODE_CODECS
   const transcodingProfiles = transcodeCodecs.reduce((profiles, codec) => {
     const probe = CODEC_PROBES.find((p) => p.codec === codec)
-    if (!probe) return profiles
+    if (!probe || (cap && codec === 'flac')) return profiles
     if (canPlay(audio, probe.mime) || codec === 'mp3') {
       profiles.push({
         container: probe.container,
@@ -72,6 +88,7 @@ export function detectBrowserProfile() {
 
   return {
     name: 'NavidromeUI',
+    ...(cap && { maxAudioBitrate: cap }),
     platform: navigator.userAgent,
     directPlayProfiles,
     transcodingProfiles,

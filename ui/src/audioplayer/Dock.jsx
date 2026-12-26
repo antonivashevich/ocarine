@@ -3,6 +3,8 @@ import { useDispatch } from 'react-redux'
 import { useTranslate } from 'react-admin'
 import {
   RiSaveLine,
+  RiArrowDownSLine,
+  RiEqualizerLine,
   RiShuffleLine,
   RiSkipBackFill,
   RiPlayFill,
@@ -20,9 +22,16 @@ import {
   RiMusic2Line,
   RiMicLine,
 } from 'react-icons/ri'
-import { setPlayMode, clearQueue, openSaveQueueDialog } from '../actions'
+import {
+  removeTrack,
+  setPlayMode,
+  clearQueue,
+  openSaveQueueDialog,
+} from '../actions'
 import { ArtistLinkField } from '../common/ArtistLinkField'
 import PlayerToolbar from './PlayerToolbar'
+import { qualities, bitrates } from '../transcode/browserProfile'
+import './Dock.css'
 import subsonic from '../subsonic'
 
 const clock = (n) =>
@@ -49,6 +58,10 @@ function Seek({ audio, track }) {
         min="0"
         max={duration}
         step="0.1"
+        style={{
+          '--progress':
+            (duration ? Math.min(time / duration, 1) * 100 : 0) + '%',
+        }}
         value={time}
         disabled={!duration || !audio || track?.isRadio}
         onChange={(e) => {
@@ -59,13 +72,30 @@ function Seek({ audio, track }) {
     </div>
   )
 }
-export default function Dock({ audio, state, engine }) {
+export default function Dock({
+  audio,
+  state,
+  engine,
+  quality,
+  onQualityChange,
+}) {
   const t = useTranslate(),
     dispatch = useDispatch()
+  const [expanded, expand] = useState(false)
   const [panel, set] = useState('')
   const [playing, start] = useState(false)
   const [volume, adjust] = useState(state.volume)
   const drag = useRef()
+  const panelRef = useRef(null)
+  useEffect(() => {
+    if (!panel) return
+    const opener = document.activeElement
+    panelRef.current?.querySelector('.close')?.focus()
+    panelRef.current
+      ?.querySelector('[aria-current]')
+      ?.scrollIntoView?.({ block: 'nearest' })
+    return () => opener?.focus?.({ preventScroll: true })
+  }, [panel])
   const { queue, mode } = state
   const track =
     queue.find((s) => s.uuid === state.current?.uuid) ||
@@ -92,14 +122,21 @@ export default function Dock({ audio, state, engine }) {
     return () => events.forEach((e) => audio.removeEventListener(e, update))
   }, [audio])
   useEffect(() => {
-    if (!panel) return
-    if (!track) set('')
+    if (!panel && !expanded) return
+    if (!track) {
+      expand(false)
+      set('')
+      return
+    }
     const escape = (e) => {
-      if (e.key === 'Escape') set('')
+      if (e.key === 'Escape') {
+        if (panel) set('')
+        else expand(false)
+      }
     }
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
-  }, [panel, track])
+  }, [panel, expanded, track])
   const toggle = (p) => set(panel === p ? '' : p)
   const button = (
     key,
@@ -122,25 +159,39 @@ export default function Dock({ audio, state, engine }) {
     if (Number.isInteger(oldIndex) && queue[oldIndex] && queue[newIndex])
       engine.current.onAudioListsSortEnd({ oldIndex, newIndex })
   }
-  const remove = (item, event) => {
-    const entry = engine.current.state.audioLists.find(
-      (row) => row.uuid === item.uuid,
-    )
-    if (entry?.__PLAYER_KEY__)
-      engine.current.onDeleteAudioLists(entry.__PLAYER_KEY__)(event)
+  const clear = (event) => {
+    engine.current.onDeleteAudioLists()(event)
+    dispatch(clearQueue())
+    set('')
   }
   const change = (m) => dispatch(setPlayMode(m))
   const one = mode === 'singleLoop'
   const lyrics = song?.lyrics && JSON.parse(song.lyrics)?.[0]?.line
   return (
-    <div className="oc-player">
+    <div
+      className={'oc-player' + (expanded && track ? ' oc-expanded' : '')}
+      onClickCapture={(e) => {
+        if (e.target.closest('a')) {
+          expand(false)
+          set('')
+        }
+      }}
+    >
+      {expanded && panel && (
+        <div className="oc-shade" onClick={() => set('')} />
+      )}
       {panel && track && (
-        <aside className={'oc-panel ' + panel}>
+        <aside
+          ref={panelRef}
+          className={'oc-panel ' + panel}
+          aria-label={t('ocarine.' + panel)}
+        >
           <header>
             {t('ocarine.' + panel)} {panel === 'queue' && queue.length}
             {panel === 'queue' && !track.isRadio && (
               <button
                 className="oc-save"
+                aria-label={t('ocarine.save')}
                 title={t('ocarine.save')}
                 onClick={() => dispatch(openSaveQueueDialog())}
               >
@@ -148,15 +199,7 @@ export default function Dock({ audio, state, engine }) {
               </button>
             )}
             {panel === 'queue' && (
-              <button
-                onClick={(e) => {
-                  engine.current.onDeleteAudioLists()(e)
-                  dispatch(clearQueue())
-                  set('')
-                }}
-              >
-                {t('ocarine.clear')}
-              </button>
+              <button onClick={clear}>{t('ocarine.clear')}</button>
             )}
             {button('close', RiCloseLine, () => set(''), false, false)}
           </header>
@@ -166,6 +209,9 @@ export default function Dock({ audio, state, engine }) {
                 className={
                   'oc-entry ' + (track.uuid === s.uuid ? 'current' : '')
                 }
+                role="group"
+                aria-label={s.name}
+                aria-current={track.uuid === s.uuid ? 'true' : undefined}
                 key={s.uuid}
                 draggable
                 onDragStart={() => {
@@ -180,7 +226,8 @@ export default function Dock({ audio, state, engine }) {
                   move(drag.current, i)
                 }}
               >
-                <button onClick={() => audio.playByIndex(i)}>
+                <button disabled={!audio} onClick={() => audio.playByIndex(i)}>
+                  <em>{i + 1}</em>
                   <img alt="" src={s.cover} />
                   <span>
                     <b>{s.name}</b>
@@ -195,51 +242,99 @@ export default function Dock({ audio, state, engine }) {
                   false,
                   i === queue.length - 1,
                 )}
-                {button('remove', RiCloseLine, (e) => remove(s, e))}
+                {button(
+                  'remove',
+                  RiCloseLine,
+                  queue.length === 1
+                    ? clear
+                    : () => dispatch(removeTrack(s.uuid)),
+                )}
               </div>
             ))
-          ) : panel === 'lyrics' ? (
-            <p>{lyrics?.map((line) => line.value).join('\n')}</p>
           ) : (
-            <div
-              className="oc-art"
-              onClickCapture={(event) => {
-                if (event.target.closest('a')) set('')
-              }}
-            >
-              <img
-                alt=""
-                src={
-                  track.isRadio
-                    ? track.cover
-                    : subsonic.getCoverArtUrl(song, 900)
-                }
-              />
-              <h1>{track.name}</h1>
-              {artist}
-            </div>
+            <p>{lyrics?.map((line) => line.value).join('\n')}</p>
           )}
         </aside>
       )}
       <footer className="oc-dock">
+        {expanded && track && (
+          <div className="oc-stage-head">
+            {button(
+              'collapse',
+              RiArrowDownSLine,
+              () => expand(false),
+              false,
+              false,
+            )}
+            <strong>{t('ocarine.full')}</strong>
+            <small>
+              {t('ocarine.position', {
+                index: queue.indexOf(track) + 1,
+                count: queue.length,
+              })}
+            </small>
+          </div>
+        )}
         <div className="oc-track">
           {track ? (
             <>
-              <button onClick={() => toggle('full')}>
-                <img alt={track.name} src={track.cover} />
-              </button>
-              <span>
-                <a
-                  href={
-                    song?.albumId
-                      ? '#/album/' + song.albumId + '/show'
-                      : undefined
-                  }
+              {expanded ? (
+                <div className="oc-art">
+                  <img
+                    alt=""
+                    src={
+                      track.isRadio
+                        ? track.cover
+                        : subsonic.getCoverArtUrl(song, 900)
+                    }
+                  />
+                </div>
+              ) : (
+                <button
+                  aria-label={t('ocarine.full')}
+                  title={t('ocarine.full')}
+                  onClick={() => {
+                    set('')
+                    expand(true)
+                  }}
                 >
-                  {track.name}
-                </a>
-                <small>{artist}</small>
-              </span>
+                  <img alt={track.name} src={track.cover} />
+                </button>
+              )}
+              {expanded ? (
+                <div className="oc-info">
+                  <small>
+                    {[song?.album, song?.year].filter(Boolean).join(' · ')}
+                  </small>
+                  <h1>{track.name}</h1>
+                  {artist}
+                  {song?.suffix && (
+                    <small>
+                      {[
+                        t('ocarine.quality'),
+                        song.suffix.toUpperCase(),
+                        song.bitRate &&
+                          t('ocarine.bitrate', { rate: song.bitRate }),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </small>
+                  )}
+                </div>
+              ) : (
+                <span>
+                  <a
+                    href={
+                      song?.albumId
+                        ? '#/album/' + song.albumId + '/show'
+                        : undefined
+                    }
+                  >
+                    {track.name}
+                  </a>
+                  <small>{artist}</small>
+                </span>
+              )}
               <ul>
                 <PlayerToolbar id={track.trackId} isRadio={track.isRadio} />
               </ul>
@@ -283,8 +378,23 @@ export default function Dock({ audio, state, engine }) {
           <Seek audio={audio} track={track} />
         </div>
         <div className="oc-tools">
-          {song?.suffix && (
-            <small title={t('ocarine.quality')}>{song.suffix}</small>
+          {!track?.isRadio && track && (
+            <label className="oc-quality" title={t('ocarine.nextQuality')}>
+              <RiEqualizerLine />
+              <select
+                aria-label={t('ocarine.playbackQuality')}
+                value={quality}
+                onChange={(event) => onQualityChange(event.target.value)}
+              >
+                {qualities.map((value) => (
+                  <option key={value} value={value}>
+                    {bitrates.includes(value)
+                      ? t('ocarine.bitrate', { rate: value })
+                      : t('ocarine.' + value)}
+                  </option>
+                ))}
+              </select>
+            </label>
           )}
           {lyrics?.length > 0 &&
             button(
@@ -313,19 +423,22 @@ export default function Dock({ audio, state, engine }) {
             max="1"
             step=".01"
             disabled={!audio}
+            style={{ '--progress': (volume ?? 1) * 100 + '%' }}
             value={volume ?? 1}
             onChange={(e) => {
               audio.muted = false
               audio.volume = +e.target.value
             }}
           />
-          {button(
-            'full',
-            RiFullscreenLine,
-            () => toggle('full'),
-            panel === 'full',
-          )}
+          {!expanded &&
+            button('full', RiFullscreenLine, () => {
+              set('')
+              expand(true)
+            })}
         </div>
+        {expanded && !track?.isRadio && (
+          <div className="oc-quality-note">{t('ocarine.nextQuality')}</div>
+        )}
       </footer>
     </div>
   )

@@ -3,6 +3,7 @@ import subsonic from '../subsonic'
 import { decisionService } from '../transcode'
 import {
   PLAYER_ADD_TRACKS,
+  PLAYER_REMOVE_TRACK,
   PLAYER_CLEAR_QUEUE,
   PLAYER_CURRENT,
   PLAYER_PLAY_NEXT,
@@ -163,6 +164,33 @@ const reducePlayNext = (state, { data }) => {
   }
 }
 
+const reduceRemoveTrack = (state, { data: uuid }) => {
+  const index = state.queue.findIndex((item) => item.uuid === uuid)
+  if (index < 0) return state
+  const queue = state.queue.filter((item) => item.uuid !== uuid)
+  if (!queue.length) return reduceClearQueue(state)
+  const current = state.current?.uuid ?? state.queue[state.savedPlayIndex]?.uuid
+  const remaining = queue.findIndex((item) => item.uuid === current)
+  if (remaining >= 0) {
+    return {
+      ...state,
+      queue,
+      savedPlayIndex: remaining,
+      playIndex: undefined,
+      clear: false,
+    }
+  }
+  const next = Math.min(index, queue.length - 1)
+  return {
+    ...state,
+    queue,
+    playIndex: next,
+    savedPlayIndex: next,
+    clear: true,
+    autoPlay: state.current?.paused === false,
+  }
+}
+
 const reduceSetVolume = (state, { data: { volume } }) => {
   return {
     ...state,
@@ -180,8 +208,15 @@ const reduceSyncQueue = (state, { data: { audioInfo, audioLists } }) => {
   const hasPendingSwitch =
     state.playIndex != null &&
     (state.clear || state.playIndex !== state.savedPlayIndex)
+  const currentIndex = audioLists.findIndex(
+    (item) => item.uuid === state.current?.uuid,
+  )
   return {
     ...state,
+    savedPlayIndex:
+      !hasPendingSwitch && currentIndex >= 0
+        ? currentIndex
+        : state.savedPlayIndex,
     queue: audioLists,
     clear: hasPendingSwitch ? state.clear : false,
     playIndex: hasPendingSwitch ? state.playIndex : undefined,
@@ -229,6 +264,8 @@ export const playerReducer = (previousState = initialState, payload) => {
       return reducePlayTracks(previousState, payload)
     case PLAYER_SET_TRACK:
       return reduceSetTrack(previousState, payload)
+    case PLAYER_REMOVE_TRACK:
+      return reduceRemoveTrack(previousState, payload)
     case PLAYER_ADD_TRACKS:
       return reduceAddTracks(previousState, payload)
     case PLAYER_PLAY_NEXT:
@@ -256,7 +293,7 @@ export const playerReducer = (previousState = initialState, payload) => {
           ...(renew ? withNewIdentity(item) : item),
           musicSrc: item.isRadio
             ? item.musicSrc
-            : resolvedUrls[item.trackId] || subsonic.streamUrl(item.trackId),
+            : resolvedUrls[item.trackId] || makeMusicSrc(item.trackId),
         })),
         clear: true,
         autoPlay: false,

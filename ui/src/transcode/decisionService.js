@@ -19,6 +19,8 @@ export function decodeJwtExp(token) {
 export function createDecisionService(fetchFn) {
   const cache = new Map()
   let currentProfile = null
+  let original = false
+  let generation = 0
 
   function isFresh(entry) {
     const exp = decodeJwtExp(entry.decision?.transcodeParams)
@@ -27,7 +29,9 @@ export function createDecisionService(fetchFn) {
     return Date.now() < (exp - 60) * 1000
   }
 
-  function setProfile(profile) {
+  function setProfile(profile, quality = 'auto') {
+    invalidateAll()
+    original = quality === 'original'
     currentProfile = profile
   }
 
@@ -44,8 +48,9 @@ export function createDecisionService(fetchFn) {
       return cached.decision
     }
 
+    const requested = generation
     const decision = await fetchFn(songId, profile)
-    cache.set(songId, { decision })
+    if (requested === generation) cache.set(songId, { decision })
     return decision
   }
 
@@ -53,20 +58,12 @@ export function createDecisionService(fetchFn) {
     const profile = browserProfile || currentProfile
     if (!profile) return
 
-    const uncached = songIds.filter((id) => {
-      const entry = cache.get(id)
-      return !entry || !isFresh(entry)
-    })
-
-    await Promise.allSettled(
-      uncached.map(async (id) => {
-        const decision = await fetchFn(id, profile)
-        cache.set(id, { decision })
-      }),
-    )
+    if (!original)
+      await Promise.allSettled(songIds.map((id) => getDecision(id, profile)))
   }
 
   function invalidateAll() {
+    generation++
     cache.clear()
   }
 
@@ -83,6 +80,7 @@ export function createDecisionService(fetchFn) {
   }
 
   async function resolveStreamUrl(songId) {
+    if (original) return subsonic.streamUrl(songId, { format: 'raw' })
     const decision = await getDecision(songId)
     if (!decision?.transcodeParams) {
       return baseUrl(subsonic.streamUrl(songId))

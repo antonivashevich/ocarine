@@ -2,6 +2,7 @@ export const PLAYER_ADD_TRACKS = 'PLAYER_ADD_TRACKS'
 export const PLAYER_PLAY_NEXT = 'PLAYER_PLAY_NEXT'
 export const PLAYER_SET_TRACK = 'PLAYER_SET_TRACK'
 export const PLAYER_SYNC_QUEUE = 'PLAYER_SYNC_QUEUE'
+export const PLAYER_REMOVE_TRACK = 'PLAYER_REMOVE_TRACK'
 export const PLAYER_CLEAR_QUEUE = 'PLAYER_CLEAR_QUEUE'
 export const PLAYER_PLAY_TRACKS = 'PLAYER_PLAY_TRACKS'
 export const PLAYER_CURRENT = 'PLAYER_CURRENT'
@@ -84,6 +85,11 @@ export const syncQueue = (audioInfo, audioLists) => ({
     audioInfo,
     audioLists,
   },
+})
+
+export const removeTrack = (uuid) => ({
+  type: PLAYER_REMOVE_TRACK,
+  data: uuid,
 })
 
 export const clearQueue = () => ({

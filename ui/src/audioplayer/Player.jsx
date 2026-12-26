@@ -27,6 +27,7 @@ import {
   syncQueue,
 } from '../actions'
 import Dock from './Dock'
+import { qualities } from '../transcode/browserProfile'
 import { sendNotification } from '../utils'
 import subsonic from '../subsonic'
 import locale from './locale'
@@ -77,38 +78,56 @@ const Player = () => {
     heartbeatTrackId ? config.playbackReportIntervalMs : null,
   )
 
-  // Detect browser codec profile and eagerly resolve transcode URLs for the
-  // persisted queue once on mount (e.g. after a browser refresh)
-  useEffect(() => {
-    const profile = detectBrowserProfile()
-    decisionService.setProfile(profile)
-    dispatch(setTranscodingProfile(profile))
+  const qualityKey = 'ocarine.quality.' + localStorage.getItem('username')
+  const [quality, setQuality] = useState('auto')
+  const applyQuality = useCallback(
+    (value) => {
+      const profile = detectBrowserProfile(value)
+      decisionService.setProfile(profile, value)
+      dispatch(setTranscodingProfile(profile))
+      setQuality(value)
+    },
+    [dispatch],
+  )
 
+  useEffect(() => {
+    const saved = localStorage.getItem(qualityKey)
+    applyQuality(qualities.includes(saved) ? saved : 'auto')
+  }, [qualityKey, applyQuality])
+
+  useEffect(() => {
+    if (quality !== 'auto' || !navigator.connection) return
+    const update = () => applyQuality('auto')
+    navigator.connection.addEventListener?.('change', update)
+    return () => navigator.connection.removeEventListener?.('change', update)
+  }, [quality, applyQuality])
+
+  function changeQuality(value) {
+    applyQuality(value)
+    localStorage.setItem(qualityKey, value)
+  }
+
+  useEffect(() => {
     const state = playerStateRef.current
     const currentIdx = state.savedPlayIndex || 0
-    const trackIds = state.queue
-      .slice(currentIdx, currentIdx + 4)
-      .filter((item) => !item.isRadio && item.trackId)
-      .map((item) => item.trackId)
-
-    if (trackIds.length === 0) {
+    // Only the restored current track needs an eager URL. Later tracks use the latest quality.
+    const track = state.queue[currentIdx]
+    if (!track?.trackId || track.isRadio) {
       dispatch(refreshQueue())
       return
     }
-
-    Promise.allSettled(
-      trackIds.map((id) =>
-        decisionService.resolveStreamUrl(id).then((url) => [id, url]),
-      ),
-    ).then((results) => {
-      const resolvedUrls = {}
-      results.forEach((r) => {
-        if (r.status === 'fulfilled') {
-          resolvedUrls[r.value[0]] = r.value[1]
-        }
+    let live = true
+    decisionService
+      .resolveStreamUrl(track.trackId)
+      .then((url) => {
+        if (live) dispatch(refreshQueue({ [track.trackId]: url }))
       })
-      dispatch(refreshQueue(resolvedUrls))
-    })
+      .catch(() => {
+        if (live) dispatch(refreshQueue())
+      })
+    return () => {
+      live = false
+    }
   }, [dispatch])
 
   // Pre-fetch transcode decisions for next 2-3 songs when queue or position changes
@@ -249,7 +268,8 @@ const Player = () => {
         playerState.queue.length > 0 &&
         playerState.autoPlay !== false &&
         (playerState.clear || playerState.playIndex === 0),
-      clearPriorAudioLists: playerState.clear,
+      // Redux supplies a complete snapshot. Append mode would restore the old order after edits.
+      clearPriorAudioLists: true,
       // Off for the queue restored at startup, so it does not start by itself
       autoPlayInitLoadPlayList: playerState.autoPlay !== false,
       defaultVolume: isMobilePlayer ? 1 : playerState.volume,
@@ -472,7 +492,13 @@ const Player = () => {
         getAudioInstance={setAudioInstance}
       />
       {authenticated && (
-        <Dock engine={engine} audio={audioInstance} state={playerState} />
+        <Dock
+          engine={engine}
+          audio={audioInstance}
+          state={playerState}
+          quality={quality}
+          onQualityChange={changeQuality}
+        />
       )}
       <GlobalHotKeys handlers={handlers} keyMap={keyMap} allowChanges />
     </ThemeProvider>

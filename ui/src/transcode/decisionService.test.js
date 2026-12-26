@@ -253,4 +253,21 @@ describe('decisionService', () => {
       expect(url).not.toContain('offset')
     })
   })
+  it('discards late prefetch results when playback quality changes', async () => {
+    service.setProfile(fakeProfile)
+    const previous = service.prefetchDecisions(['next'])
+    service.setProfile({ ...fakeProfile, maxAudioBitrate: 64000 })
+    await previous
+    await service.resolveStreamUrl('next')
+    expect(mockFetchFn).toHaveBeenLastCalledWith(
+      'next',
+      expect.objectContaining({ maxAudioBitrate: 64000 }),
+    )
+  })
+  it('requests the original without negotiating a conversion', async () => {
+    service.setProfile(fakeProfile, 'original')
+    const url = await service.resolveStreamUrl('song')
+    expect(new URL(url, location.origin).searchParams.get('format')).toBe('raw')
+    expect(mockFetchFn).not.toHaveBeenCalled()
+  })
 })
