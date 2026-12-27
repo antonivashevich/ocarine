@@ -54,9 +54,9 @@ const useStyles = makeStyles({
   },
   row: {
     cursor: 'pointer',
-    '&:hover': {
+    '&:hover, &:focus-within': {
       '& $contextMenu': {
-        visibility: 'visible',
+        opacity: 1,
       },
     },
   },
@@ -74,7 +74,7 @@ const useStyles = makeStyles({
     },
   },
   contextMenu: {
-    visibility: (props) => (props.isDesktop ? 'hidden' : 'visible'),
+    opacity: (props) => (props.isDesktop ? 0 : 1),
   },
 })
 

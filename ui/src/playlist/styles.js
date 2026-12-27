@@ -4,11 +4,11 @@ export const useStyles = makeStyles((theme) => ({
   container: {
     [theme.breakpoints.down('xs')]: {
       padding: '0.7em',
-      minWidth: '24em',
+      minWidth: 0,
     },
     [theme.breakpoints.up('sm')]: {
       padding: '1em',
-      minWidth: '32em',
+      minWidth: 0,
     },
   },
   albumCover: {

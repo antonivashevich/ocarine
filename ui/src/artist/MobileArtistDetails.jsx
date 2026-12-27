@@ -132,7 +132,7 @@ const MobileArtistDetails = ({ biography, record, genres = [] }) => {
             {metaParts.length > 0 && (
               <Typography
                 variant="caption"
-                style={{ color: '#c4b8ff', marginTop: 4 }}
+                style={{ color: 'var(--oc-lavender)', marginTop: 4 }}
               >
                 {metaParts.join(' · ')}
               </Typography>

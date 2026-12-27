@@ -1,4 +1,6 @@
-import React from 'react'
+import React, { useRef } from 'react'
+
+let nextMarkId = 0
 
 export default function OcarineMark({
   className = '',
@@ -6,7 +8,7 @@ export default function OcarineMark({
   label,
   ...props
 }) {
-  const clipId = label ? 'oc-mark-clip-labeled' : 'oc-mark-clip-inline'
+  const clipId = useRef(`oc-mark-clip-${++nextMarkId}`).current
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

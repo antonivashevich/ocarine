@@ -17,12 +17,10 @@ const useStyles = makeStyles(
   {
     love: {
       color: (props) => props.color,
-      visibility: (props) =>
-        props.visible === false
-          ? 'hidden'
-          : props.loved
-            ? 'visible'
-            : 'inherit',
+      opacity: (props) => (props.visible === false && !props.loved ? 0 : 1),
+      '&:focus-visible': {
+        opacity: 1,
+      },
     },
   },
   { name: 'NDLoveButton' },

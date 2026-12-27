@@ -30,14 +30,14 @@ import { useDispatch } from 'react-redux'
 
 const useStyles = makeStyles({
   row: {
-    '&:hover': {
+    '&:hover, &:focus-within': {
       '& $contextMenu': {
-        visibility: 'visible',
+        opacity: 1,
       },
     },
   },
   contextMenu: {
-    visibility: 'hidden',
+    opacity: 0,
   },
 })
 

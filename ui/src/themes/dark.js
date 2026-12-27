@@ -23,7 +23,19 @@ export default {
     },
     MuiButton: {
       textPrimary: {
-        color: '#fff',
+        color: colors.lavender,
+      },
+    },
+    MuiLink: {
+      root: {
+        color: colors.lavender,
+      },
+    },
+    MuiTab: {
+      textColorPrimary: {
+        '&$selected': {
+          color: colors.lavender,
+        },
       },
     },
     RaPaginationActions: {

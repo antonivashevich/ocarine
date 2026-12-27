@@ -249,11 +249,13 @@ const AlbumDetails = (props) => {
   const notes = albumInfo?.notes || record.notes
 
   useEffect(() => {
+    let live = true
+    setAlbumInfo(undefined)
     subsonic
       .getAlbumInfo(record.id)
       .then((resp) => resp.json['subsonic-response'])
       .then((data) => {
-        if (data.status === 'ok') {
+        if (live && data.status === 'ok') {
           setAlbumInfo(data.albumInfo)
         }
       })
@@ -261,7 +263,10 @@ const AlbumDetails = (props) => {
         // eslint-disable-next-line no-console
         console.error('error on album page', e)
       })
-  }, [record])
+    return () => {
+      live = false
+    }
+  }, [record.id])
 
   const fullImageUrl = subsonic.getCoverArtUrl(record)
 
@@ -311,7 +316,7 @@ const AlbumDetails = (props) => {
               <Typography
                 variant="caption"
                 component="div"
-                style={{ color: '#a1a1aa', marginTop: 4 }}
+                style={{ color: 'var(--oc-muted)', marginTop: 4 }}
               >
                 {props.qualitySummary}
               </Typography>
@@ -320,7 +325,7 @@ const AlbumDetails = (props) => {
               <Typography
                 variant="caption"
                 component="div"
-                style={{ color: '#a1a1aa', marginTop: 4 }}
+                style={{ color: 'var(--oc-muted)', marginTop: 4 }}
               >
                 {creditRoles.join(' · ')}
               </Typography>

@@ -74,7 +74,7 @@ const useStyles = makeStyles(
       marginTop: '5px',
     },
     metaLine: {
-      color: '#a1a1aa',
+      color: 'var(--oc-muted)',
       fontSize: '0.875rem',
       marginTop: '6px',
     },

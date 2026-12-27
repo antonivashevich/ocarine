@@ -50,12 +50,12 @@ const useStyles = makeStyles({
       paddingTop: '4px !important',
       paddingBottom: '4px !important',
     },
-    '&:hover': {
+    '&:hover, &:focus-within': {
       '& $contextMenu': {
-        visibility: 'visible',
+        opacity: 1,
       },
       '& $ratingField': {
-        visibility: 'visible',
+        opacity: 1,
       },
     },
   },
@@ -63,10 +63,10 @@ const useStyles = makeStyles({
     opacity: 0.3,
   },
   contextMenu: {
-    visibility: 'hidden',
+    opacity: 0,
   },
   ratingField: {
-    visibility: 'hidden',
+    opacity: 0,
   },
 })
 

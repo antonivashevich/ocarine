@@ -83,12 +83,8 @@ export const Artwork = ({
   const effectiveFit = square ? 'contain' : fit
   const ratio = record.imageWidth / record.imageHeight
   const handleClick = imgUrl && onClick ? onClick : undefined
-  return (
-    <div
-      className={clsx(classes.root, className)}
-      onClick={handleClick}
-      style={{ cursor: handleClick ? 'pointer' : 'default' }}
-    >
+  const content = (
+    <>
       {showPlaceholder && (
         <ThumbHashCanvas
           hash={record.thumbHash}
@@ -112,6 +108,30 @@ export const Artwork = ({
           onLoad={handleLoad}
         />
       )}
+    </>
+  )
+  if (handleClick) {
+    return (
+      <button
+        type="button"
+        className={clsx(classes.root, className)}
+        onClick={handleClick}
+        aria-label={title || undefined}
+        style={{
+          cursor: 'pointer',
+          padding: 0,
+          border: 0,
+          background: 'transparent',
+          display: 'block',
+        }}
+      >
+        {content}
+      </button>
+    )
+  }
+  return (
+    <div className={clsx(classes.root, className)} style={{ cursor: 'default' }}>
+      {content}
     </div>
   )
 }

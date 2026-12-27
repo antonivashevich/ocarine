@@ -34,12 +34,12 @@ const useStyles = makeStyles({
     verticalAlign: 'text-top',
   },
   row: {
-    '&:hover': {
+    '&:hover, &:focus-within': {
       '& $contextMenu': {
-        visibility: 'visible',
+        opacity: 1,
       },
       '& $ratingField': {
-        visibility: 'visible',
+        opacity: 1,
       },
     },
   },
@@ -50,10 +50,10 @@ const useStyles = makeStyles({
     width: '17.5%',
   },
   contextMenu: {
-    visibility: 'hidden',
+    opacity: 0,
   },
   ratingField: {
-    visibility: 'hidden',
+    opacity: 0,
   },
 })
 

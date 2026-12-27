@@ -59,7 +59,7 @@ export function CollectionButton({ record, onChange }) {
       type="button"
       className="oc-collect"
       aria-label={label}
-      aria-pressed={manual}
+      aria-pressed={manual ? 'true' : saved ? 'mixed' : 'false'}
       title={label}
       data-saved={saved}
       disabled={busy}

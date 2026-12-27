@@ -1295,9 +1295,16 @@ tr:is(:hover, :focus-within) .oc-track-title > button:enabled svg {
     flex: 1 0 100%;
     gap: 10px;
   }
-  .oc-search-page .oc-pick > button:not(:first-child),
-  .oc-search-page .oc-pick > span,
-  .oc-search-page .oc-pick > div {
+  .oc-search-page .oc-pick-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
     margin-left: auto;
   }
+}
+.oc-pick-actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
 }

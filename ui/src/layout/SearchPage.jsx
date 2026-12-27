@@ -163,15 +163,17 @@ export default function SearchPage() {
                         </small>
                       </span>
                     </button>
-                    <CollectionButton record={s} />
-                    <LoveButton resource="song" record={s} />
-                    <button
-                      aria-label={t('ocarine.add')}
-                      title={t('ocarine.add')}
-                      onClick={() => dispatch(addTracks({ [s.id]: s }))}
-                    >
-                      <RiPlayListAddLine />
-                    </button>
+                    <div className="oc-pick-actions">
+                      <CollectionButton record={s} />
+                      <LoveButton resource="song" record={s} />
+                      <button
+                        aria-label={t('ocarine.add')}
+                        title={t('ocarine.add')}
+                        onClick={() => dispatch(addTracks({ [s.id]: s }))}
+                      >
+                        <RiPlayListAddLine />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
