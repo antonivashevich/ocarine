@@ -744,7 +744,7 @@ button.oc-collect:disabled {
   .oc-shell #react-admin-title {
     display: none;
   }
-  .oc-track ul {
+  .oc-player:not(.oc-expanded) .oc-toolbar-secondary {
     display: none;
   }
 }
@@ -758,6 +758,9 @@ button.oc-collect:disabled {
   .oc-track {
     width: 42%;
     gap: 7px;
+  }
+  .oc-player:not(.oc-expanded) .oc-track ul {
+    display: none;
   }
   .oc-track img {
     width: 42px;

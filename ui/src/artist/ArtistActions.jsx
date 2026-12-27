@@ -9,6 +9,7 @@ import {
   sanitizeListRestProps,
   useDataProvider,
   useNotify,
+  usePermissions,
   useRefresh,
   useTranslate,
 } from 'react-admin'
@@ -18,6 +19,7 @@ import PlayArrowIcon from '@material-ui/icons/PlayArrow'
 import ShareIcon from '@material-ui/icons/Share'
 import CloudDownloadOutlinedIcon from '@material-ui/icons/CloudDownloadOutlined'
 import { IoIosRadio } from 'react-icons/io'
+import { MdRefresh } from 'react-icons/md'
 import { playShuffle, playTopSongs } from './actions.js'
 import { playSimilar } from '../common/playbackActions.js'
 import {
@@ -28,7 +30,8 @@ import {
 import config from '../config'
 import { formatBytes } from '../utils'
 import { artistDownloadSize } from '../common/artist'
-import { RefreshMetadataButton } from '../common/RefreshMetadataButton'
+import { ActionOverflowMenu } from '../common/ActionOverflowMenu'
+import { useRefreshMetadata } from '../common/useRefreshMetadata'
 
 const useStyles = makeStyles((theme) => ({
   toolbar: {
@@ -71,6 +74,8 @@ const ArtistActions = ({ className, record, ...rest }) => {
   const translate = useTranslate()
   const dataProvider = useDataProvider()
   const notify = useNotify()
+  const { permissions } = usePermissions()
+  const refreshMetadata = useRefreshMetadata()
   const classes = useStyles()
   const isMobile = useMediaQuery((theme) => theme.breakpoints.down('xs'))
   const [loadingAction, setLoadingAction] = React.useState(null)
@@ -139,6 +144,39 @@ const ArtistActions = ({ className, record, ...rest }) => {
     dispatch(openDownloadMenu(record, DOWNLOAD_MENU_ARTIST))
   }, [dispatch, record])
 
+  const overflowItems = [
+    {
+      key: 'radio',
+      label: translate('resources.artist.actions.radio'),
+      icon: <IoIosRadio className={classes.radioIcon} />,
+      onClick: handleRadio,
+      disabled: isLoading,
+    },
+    config.enableSharing &&
+      hasAlbumArtistContent && {
+        key: 'share',
+        label: translate('ra.action.share'),
+        icon: <ShareIcon fontSize="small" />,
+        onClick: handleShare,
+      },
+    config.enableDownloads &&
+      hasAlbumArtistContent && {
+        key: 'download',
+        label: `${translate('ra.action.download')} (${formatBytes(
+          albumArtistSize,
+        )})`,
+        icon: <CloudDownloadOutlinedIcon fontSize="small" />,
+        onClick: handleDownload,
+      },
+    permissions === 'admin' &&
+      record?.id && {
+        key: 'refresh',
+        label: translate('resources.album.actions.refresh'),
+        icon: <MdRefresh size={20} />,
+        onClick: () => refreshMetadata('artist', record.id),
+      },
+  ]
+
   return (
     <TopToolbar
       className={`${className} ${classes.toolbar}`}
@@ -175,40 +213,7 @@ const ArtistActions = ({ className, record, ...rest }) => {
         loading={loadingAction === 'follow'}
         icon={<LibraryMusicIcon />}
       />
-      <LoadingButton
-        onClick={handleRadio}
-        label={translate('resources.artist.actions.radio')}
-        className={classes.button}
-        size={isMobile ? 'small' : 'medium'}
-        disabled={isLoading}
-        loading={loadingAction === 'radio'}
-        icon={<IoIosRadio className={classes.radioIcon} />}
-      />
-      {config.enableSharing && hasAlbumArtistContent && (
-        <LoadingButton
-          onClick={handleShare}
-          label={translate('ra.action.share')}
-          className={classes.button}
-          size={isMobile ? 'small' : 'medium'}
-          icon={<ShareIcon />}
-        />
-      )}
-      {config.enableDownloads && hasAlbumArtistContent && (
-        <LoadingButton
-          onClick={handleDownload}
-          label={`${translate('ra.action.download')} (${formatBytes(
-            albumArtistSize,
-          )})`}
-          className={classes.button}
-          size={isMobile ? 'small' : 'medium'}
-          icon={<CloudDownloadOutlinedIcon />}
-        />
-      )}
-      <RefreshMetadataButton
-        resource="artist"
-        record={record}
-        size={isMobile ? 'small' : 'medium'}
-      />
+      <ActionOverflowMenu items={overflowItems} disabled={isLoading} />
     </TopToolbar>
   )
 }

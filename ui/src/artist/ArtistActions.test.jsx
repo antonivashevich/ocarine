@@ -61,7 +61,12 @@ describe('ArtistActions', () => {
     )
   }
 
+  const openMoreMenu = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'ocarine.moreActions' }))
+  }
+
   const clickActionButton = (actionKey) => {
+    if (actionKey === 'radio') openMoreMenu()
     fireEvent.click(screen.getByText(`resources.artist.actions.${actionKey}`))
   }
 
@@ -255,6 +260,7 @@ describe('ArtistActions', () => {
   describe('Share action', () => {
     it('shows the share button and dispatches openShareMenu when clicked', () => {
       renderArtistActions()
+      openMoreMenu()
       fireEvent.click(screen.getByText('ra.action.share'))
       expect(mockDispatch).toHaveBeenCalledWith(
         openShareMenu(['ar1'], 'artist', 'Artist'),
@@ -264,6 +270,7 @@ describe('ArtistActions', () => {
     it('hides the share button when sharing is disabled', () => {
       mockConfig.enableSharing = false
       renderArtistActions()
+      openMoreMenu()
       expect(screen.queryByText('ra.action.share')).not.toBeInTheDocument()
     })
   })
@@ -271,6 +278,7 @@ describe('ArtistActions', () => {
   describe('Download action', () => {
     it('shows the download button with album-artist size and dispatches openDownloadMenu when clicked', () => {
       renderArtistActions()
+      openMoreMenu()
       expect(screen.getByText('ra.action.download (1 KB)')).toBeInTheDocument()
       fireEvent.click(screen.getByText(/ra\.action\.download/))
       expect(mockDispatch).toHaveBeenCalledWith(
@@ -281,6 +289,7 @@ describe('ArtistActions', () => {
     it('hides the download button when downloads are disabled', () => {
       mockConfig.enableDownloads = false
       renderArtistActions()
+      openMoreMenu()
       expect(screen.queryByText(/ra\.action\.download/)).not.toBeInTheDocument()
     })
   })
@@ -288,12 +297,14 @@ describe('ArtistActions', () => {
   describe('Album-artist gating', () => {
     it('hides Share and Download for artists with no album-artist content', () => {
       renderArtistActions({ id: 'ar1', name: 'Artist', stats: {} })
+      openMoreMenu()
       expect(screen.queryByText('ra.action.share')).not.toBeInTheDocument()
       expect(screen.queryByText(/ra\.action\.download/)).not.toBeInTheDocument()
     })
 
     it('hides Share and Download for a missing artist', () => {
       renderArtistActions({ ...defaultRecord, missing: true })
+      openMoreMenu()
       expect(screen.queryByText('ra.action.share')).not.toBeInTheDocument()
       expect(screen.queryByText(/ra\.action\.download/)).not.toBeInTheDocument()
     })
@@ -304,7 +315,8 @@ describe('ArtistActions', () => {
 
     it('refreshes the artist metadata for admins', async () => {
       renderArtistActions()
-      fireEvent.click(screen.getByRole('button', { name: refreshLabel }))
+      openMoreMenu()
+      fireEvent.click(screen.getByRole('menuitem', { name: refreshLabel }))
 
       await waitFor(() =>
         expect(mockRefreshMetadata).toHaveBeenCalledWith('artist', 'ar1'),
@@ -314,8 +326,9 @@ describe('ArtistActions', () => {
     it('hides the action for non-admin users', () => {
       mockPermissions.value = 'regular'
       renderArtistActions()
+      openMoreMenu()
       expect(
-        screen.queryByRole('button', { name: refreshLabel }),
+        screen.queryByRole('menuitem', { name: refreshLabel }),
       ).not.toBeInTheDocument()
     })
   })

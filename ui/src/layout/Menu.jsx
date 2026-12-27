@@ -208,7 +208,7 @@ const Menu = ({ dense = false }) => {
         {resources.filter(subItems('playlist')).map(renderResourceMenuItemLink)}
       </NavigationGroup>
       <Divider />
-      <NavigationGroup open={open} label={translate('ocarine.library')}>
+      <NavigationGroup open={open} label={translate('ocarine.catalog')}>
         {open && <LibrarySelector />}
         <MenuItemLink
           to="/explore"

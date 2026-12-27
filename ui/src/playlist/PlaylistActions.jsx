@@ -30,6 +30,7 @@ import PropTypes from 'prop-types'
 import { formatBytes } from '../utils'
 import config from '../config'
 import { ToggleFieldsMenu } from '../common'
+import { ActionOverflowMenu } from '../common/ActionOverflowMenu'
 
 const useStyles = makeStyles({
   toolbar: { display: 'flex', justifyContent: 'space-between', width: '100%' },
@@ -110,10 +111,39 @@ const PlaylistActions = ({ className, ids, data, record, ...rest }) => {
     [directDataProvider, record],
   )
 
+  const overflowItems = [
+    {
+      key: 'playNext',
+      label: translate('resources.album.actions.playNext'),
+      icon: <RiPlayList2Fill />,
+      onClick: handlePlayNext,
+    },
+    {
+      key: 'addToQueue',
+      label: translate('resources.album.actions.addToQueue'),
+      icon: <RiPlayListAddFill />,
+      onClick: handlePlayLater,
+    },
+    config.enableDownloads && {
+      key: 'download',
+      label:
+        translate('ra.action.download') +
+        (isDesktop ? ` (${formatBytes(record.size)})` : ''),
+      icon: <CloudDownloadOutlinedIcon fontSize="small" />,
+      onClick: handleDownload,
+    },
+    {
+      key: 'export',
+      label: translate('resources.playlist.actions.export'),
+      icon: <QueueMusicIcon fontSize="small" />,
+      onClick: handleExport,
+    },
+  ]
+
   return (
     <TopToolbar className={className} {...sanitizeListRestProps(rest)}>
       <div className={classes.toolbar}>
-        <div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           <Button
             onClick={handlePlay}
             label={translate('resources.album.actions.playAll')}
@@ -126,40 +156,12 @@ const PlaylistActions = ({ className, ids, data, record, ...rest }) => {
           >
             <ShuffleIcon />
           </Button>
-          <Button
-            onClick={handlePlayNext}
-            label={translate('resources.album.actions.playNext')}
-          >
-            <RiPlayList2Fill />
-          </Button>
-          <Button
-            onClick={handlePlayLater}
-            label={translate('resources.album.actions.addToQueue')}
-          >
-            <RiPlayListAddFill />
-          </Button>
           {config.enableSharing && (
             <Button onClick={handleShare} label={translate('ra.action.share')}>
               <ShareIcon />
             </Button>
           )}
-          {config.enableDownloads && (
-            <Button
-              onClick={handleDownload}
-              label={
-                translate('ra.action.download') +
-                (isDesktop ? ` (${formatBytes(record.size)})` : '')
-              }
-            >
-              <CloudDownloadOutlinedIcon />
-            </Button>
-          )}
-          <Button
-            onClick={handleExport}
-            label={translate('resources.playlist.actions.export')}
-          >
-            <QueueMusicIcon />
-          </Button>
+          <ActionOverflowMenu items={overflowItems} />
         </div>
         <div>{isNotSmall && <ToggleFieldsMenu resource="playlistTrack" />}</div>
       </div>

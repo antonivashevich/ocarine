@@ -126,7 +126,7 @@ const DesktopArtistDetails = ({
           <CardContent className={classes.content}>
             <div className={classes.titleRow}>
               <Typography
-                component="h5"
+                component="h1"
                 variant="h5"
                 className={classes.artistName}
               >

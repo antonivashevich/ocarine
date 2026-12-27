@@ -141,16 +141,20 @@ const PlayerToolbar = ({ id, isRadio }) => {
       <GlobalHotKeys keyMap={keyMap} handlers={handlers} allowChanges />
       {isDesktop ? (
         <li className={`${listItemClass} item`}>
-          {seedButton}
-          {saveQueueButton}
+          <span className="oc-toolbar-secondary">{seedButton}</span>
+          <span className="oc-toolbar-secondary">{saveQueueButton}</span>
           {loveButton}
         </li>
       ) : (
         <>
           {seedButton && (
-            <li className={`${listItemClass} item`}>{seedButton}</li>
+            <li className={`${listItemClass} item oc-toolbar-secondary`}>
+              {seedButton}
+            </li>
           )}
-          <li className={`${listItemClass} item`}>{saveQueueButton}</li>
+          <li className={`${listItemClass} item oc-toolbar-secondary`}>
+            {saveQueueButton}
+          </li>
           <li className={`${listItemClass} item`}>{loveButton}</li>
         </>
       )}

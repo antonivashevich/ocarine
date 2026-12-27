@@ -127,6 +127,7 @@ const PlaylistDetails = (props) => {
             <div className={classes.titleRow}>
               <OverflowTooltip title={record.name || ''}>
                 <Typography
+                  component="h1"
                   variant={isDesktop ? 'h5' : 'h6'}
                   className={classes.title}
                 >

@@ -7,6 +7,7 @@ import {
   TopToolbar,
   useDataProvider,
   useNotify,
+  usePermissions,
   useRecordContext,
   useTranslate,
 } from 'react-admin'
@@ -15,6 +16,7 @@ import PlayArrowIcon from '@material-ui/icons/PlayArrow'
 import ShuffleIcon from '@material-ui/icons/Shuffle'
 import CloudDownloadOutlinedIcon from '@material-ui/icons/CloudDownloadOutlined'
 import { IoIosRadio } from 'react-icons/io'
+import { MdRefresh } from 'react-icons/md'
 import { RiPlayListAddFill, RiPlayList2Fill } from 'react-icons/ri'
 import PlaylistAddIcon from '@material-ui/icons/PlaylistAdd'
 import ShareIcon from '@material-ui/icons/Share'
@@ -30,7 +32,9 @@ import {
 } from '../actions'
 import { formatBytes } from '../utils'
 import config from '../config'
-import { RefreshMetadataButton, ToggleFieldsMenu } from '../common'
+import { ToggleFieldsMenu } from '../common'
+import { ActionOverflowMenu } from '../common/ActionOverflowMenu'
+import { useRefreshMetadata } from '../common/useRefreshMetadata'
 import { playSimilar } from '../common/playbackActions'
 
 const useStyles = makeStyles({
@@ -58,6 +62,8 @@ const AlbumActions = ({
   const translate = useTranslate()
   const dataProvider = useDataProvider()
   const notify = useNotify()
+  const { permissions } = usePermissions()
+  const refreshMetadata = useRefreshMetadata()
   const classes = useStyles()
   const isDesktop = useMediaQuery((theme) => theme.breakpoints.up('md'))
   const isNotSmall = useMediaQuery((theme) => theme.breakpoints.up('sm'))
@@ -98,10 +104,57 @@ const AlbumActions = ({
     }).catch(() => notify('ra.page.error', 'warning'))
   }, [dataProvider, dispatch, notify, record, data, ids])
 
+  const overflowItems = [
+    {
+      key: 'playNext',
+      label: translate('resources.album.actions.playNext'),
+      icon: <RiPlayList2Fill />,
+      onClick: handlePlayNext,
+      disabled: record.missing,
+    },
+    {
+      key: 'addToQueue',
+      label: translate('resources.album.actions.addToQueue'),
+      icon: <RiPlayListAddFill />,
+      onClick: handlePlayLater,
+      disabled: record.missing,
+    },
+    {
+      key: 'addToPlaylist',
+      label: translate('resources.album.actions.addToPlaylist'),
+      icon: <PlaylistAddIcon fontSize="small" />,
+      onClick: handleAddToPlaylist,
+      disabled: record.missing,
+    },
+    config.enableSharing && {
+      key: 'share',
+      label: translate('ra.action.share'),
+      icon: <ShareIcon fontSize="small" />,
+      onClick: handleShare,
+      disabled: record.missing,
+    },
+    config.enableDownloads && {
+      key: 'download',
+      label:
+        translate('ra.action.download') +
+        (isDesktop ? ` (${formatBytes(record.size)})` : ''),
+      icon: <CloudDownloadOutlinedIcon fontSize="small" />,
+      onClick: handleDownload,
+      disabled: record.missing,
+    },
+    permissions === 'admin' &&
+      record?.id && {
+        key: 'refresh',
+        label: translate('resources.album.actions.refresh'),
+        icon: <MdRefresh size={20} />,
+        onClick: () => refreshMetadata('album', record.id),
+      },
+  ]
+
   return (
     <TopToolbar className={className} {...sanitizeListRestProps(rest)}>
       <div className={classes.toolbar}>
-        <div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           <AlbumButton
             onClick={handlePlay}
             label={translate('resources.album.actions.playAll')}
@@ -122,48 +175,7 @@ const AlbumActions = ({
               <IoIosRadio />
             </AlbumButton>
           )}
-          <AlbumButton
-            onClick={handlePlayNext}
-            label={translate('resources.album.actions.playNext')}
-          >
-            <RiPlayList2Fill />
-          </AlbumButton>
-          <AlbumButton
-            onClick={handlePlayLater}
-            label={translate('resources.album.actions.addToQueue')}
-          >
-            <RiPlayListAddFill />
-          </AlbumButton>
-          <AlbumButton
-            onClick={handleAddToPlaylist}
-            label={translate('resources.album.actions.addToPlaylist')}
-          >
-            <PlaylistAddIcon />
-          </AlbumButton>
-          {config.enableSharing && (
-            <AlbumButton
-              onClick={handleShare}
-              label={translate('ra.action.share')}
-            >
-              <ShareIcon />
-            </AlbumButton>
-          )}
-          {config.enableDownloads && (
-            <AlbumButton
-              onClick={handleDownload}
-              label={
-                translate('ra.action.download') +
-                (isDesktop ? ` (${formatBytes(record.size)})` : '')
-              }
-            >
-              <CloudDownloadOutlinedIcon />
-            </AlbumButton>
-          )}
-          <RefreshMetadataButton
-            resource="album"
-            record={record}
-            size="small"
-          />
+          <ActionOverflowMenu items={overflowItems} />
         </div>
         <div>{isNotSmall && <ToggleFieldsMenu resource="albumSong" />}</div>
       </div>

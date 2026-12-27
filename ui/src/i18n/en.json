@@ -122,6 +122,8 @@
     "bitDepth": "%{depth}-bit",
     "history": "History",
     "seeAllResults": "See all results",
+    "catalog": "Catalog",
+    "moreActions": "More actions",
     "showMore": "Show more",
     "showLess": "Show less",
     "keyboardShortcuts": "Keyboard shortcuts",

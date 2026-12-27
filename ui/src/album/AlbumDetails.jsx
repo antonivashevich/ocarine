@@ -291,6 +291,7 @@ const AlbumDetails = (props) => {
           <CardContent className={classes.content}>
             <div className={classes.titleRow}>
               <Typography
+                component="h1"
                 variant={isDesktop ? 'h5' : 'h6'}
                 className={classes.recordName}
               >
@@ -303,9 +304,11 @@ const AlbumDetails = (props) => {
                 size={isDesktop ? 'default' : 'small'}
               />
             </div>
-            <Typography component={'h6'} className={classes.recordArtist}>
-              {record?.tags?.['albumversion']}
-            </Typography>
+            {record?.tags?.['albumversion'] && (
+              <Typography component="div" className={classes.recordArtist}>
+                {record.tags['albumversion']}
+              </Typography>
+            )}
             <Typography component={'h6'} className={classes.recordArtist}>
               <ArtistLinkField record={record} />
             </Typography>

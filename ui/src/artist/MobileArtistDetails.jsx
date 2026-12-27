@@ -118,7 +118,7 @@ const MobileArtistDetails = ({ biography, record, genres = [] }) => {
           <div className={classes.details}>
             <div className={classes.titleRow}>
               <Typography
-                component="h5"
+                component="h1"
                 variant="h5"
                 className={classes.artistName}
               >
