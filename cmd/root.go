@@ -87,6 +87,14 @@ func runNavidrome(parentCtx context.Context) error {
 	g.Go(startServer(ctx))
 	g.Go(startSignaller(ctx))
 	g.Go(startScheduler(ctx))
+	g.Go(func() error {
+		_, err := scheduler.GetInstance().Add("@daily", func() {
+			if err := CreateDataStore().MediaFile().RefreshPulseMixes(ctx); err != nil {
+				log.Error(ctx, "Refreshing Pulse mixes", err)
+			}
+		})
+		return err
+	})
 	g.Go(startPlaybackServer(ctx))
 	g.Go(startJellyfinDiscovery(ctx))
 	g.Go(schedulePeriodicBackup(ctx))

@@ -35,6 +35,7 @@ vi.mock('react-admin', async (importOriginal) => {
     useNotify: () => mockNotify,
     useDataProvider: () => ({
       getList: mockGetList,
+      pulseMix: async () => ({ data: [{ id: 'rec1' }] }),
       refreshMetadata: mockRefreshMetadata,
     }),
     usePermissions: () => ({ permissions: mockPermissions.value }),
@@ -134,7 +135,7 @@ describe('ArtistActions', () => {
       await waitFor(() =>
         expect(subsonic.getSimilarSongs2).toHaveBeenCalledWith('ar1', 100),
       )
-      const action = mockDispatch.mock.calls[0][0]
+      const action = mockDispatch.mock.calls.at(-1)[0]
       expect(action.data.rec1).toMatchObject({
         rgAlbumGain: -5,
         rgAlbumPeak: 1,

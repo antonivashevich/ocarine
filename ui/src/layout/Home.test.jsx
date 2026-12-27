@@ -9,6 +9,7 @@ import {
 import { MemoryRouter } from 'react-router-dom'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import Home from './Home'
+import { defaults, savePreferences } from '../pulse/session'
 import provider from '../dataProvider'
 import { PLAYER_ADD_TRACKS, PLAYER_PLAY_TRACKS } from '../actions'
 
@@ -22,7 +23,7 @@ vi.mock('react-redux', () => ({
   useSelector: (select) => select({ library: {}, player: { current } }),
 }))
 vi.mock('../dataProvider', () => ({
-  default: { getList: vi.fn(), setCollected: vi.fn() },
+  default: { getList: vi.fn(), setCollected: vi.fn(), pulseMix: vi.fn() },
 }))
 vi.mock('react-admin', () => ({
   useAuthenticated: () => {},
@@ -51,6 +52,8 @@ async function openHome() {
 describe('Home music cards', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    localStorage.clear()
+    provider.pulseMix.mockResolvedValue({ data: [track] })
     provider.getList.mockImplementation(async (resource, { filter }) => {
       if (resource === 'artist')
         return { data: [{ id: 'artist1', name: 'North', songCount: 2 }] }
@@ -123,15 +126,49 @@ describe('Home music cards', () => {
       ),
     )
   })
+  it('shows the saved schedule without asking returning listeners to skip onboarding', async () => {
+    savePreferences({ ...defaults, mode: 'daily' })
+    await openHome()
+    fireEvent.click(screen.getByText('pulse.settings'))
+    const dialog = within(await screen.findByRole('dialog'))
+    expect(dialog.queryByText('pulse.hint')).toBeNull()
+    expect(dialog.getByText('pulse.dailySchedule')).toBeVisible()
+    fireEvent.change(dialog.getByDisplayValue('pulse.daily'), {
+      target: { value: 'hidden' },
+    })
+    expect(dialog.getByText('pulse.weeklySchedule')).toBeVisible()
+    fireEvent.click(dialog.getByText('ocarine.playPulse'))
+    await waitFor(() =>
+      expect(provider.pulseMix).toHaveBeenCalledWith(
+        expect.objectContaining({ mode: 'hidden' }),
+      ),
+    )
+  })
   it('starts the available mix from Pulse', async () => {
     await openHome()
     fireEvent.click(screen.getByRole('button', { name: 'ocarine.playPulse' }))
-    expect(dispatch).toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: PLAYER_PLAY_TRACKS,
-        data: { one: track },
-      }),
+    expect(dispatch).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByText('pulse.skip'))
+    await waitFor(() =>
+      expect(dispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: PLAYER_PLAY_TRACKS,
+          data: {
+            one: expect.objectContaining({
+              pulse: expect.objectContaining({ familiarity: 70 }),
+            }),
+          },
+        }),
+      ),
     )
+  })
+  it('does not replay the preview when Pulse has exhausted the catalog', async () => {
+    provider.pulseMix.mockResolvedValue({ data: [] })
+    await openHome()
+    fireEvent.click(screen.getByText('ocarine.playPulse'))
+    fireEvent.click(await screen.findByText('pulse.skip'))
+    expect(await screen.findByText('pulse.exhausted')).toBeVisible()
+    expect(dispatch).not.toHaveBeenCalled()
   })
   it('disables Pulse when there is no music', async () => {
     provider.getList.mockResolvedValue({ data: [] })

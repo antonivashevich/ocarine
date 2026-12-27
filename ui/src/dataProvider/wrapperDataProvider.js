@@ -224,6 +224,20 @@ const wrapperDataProvider = {
       method: 'POST',
       body: JSON.stringify(data),
     }),
+  pulseMix: (options) =>
+    fetchData(`${REST_URL}/pulse/mix`, {
+      method: 'POST',
+      body: JSON.stringify({
+        ...options,
+        libraries: getSelectedLibraries().map(Number),
+      }),
+    }),
+  pulseHistory: () => fetchData(`${REST_URL}/pulse/history`),
+  pulseEvent: (id, action, session = '') =>
+    fetchData(
+      `${REST_URL}/pulse/${encodeURIComponent(id)}/${action}?session=${encodeURIComponent(session)}`,
+      { method: 'PUT' },
+    ),
   setPreference: (resource, { id, state }) =>
     fetchData(
       `${REST_URL}/preference/${resource}/${encodeURIComponent(id)}/${state}`,

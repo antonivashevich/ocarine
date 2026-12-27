@@ -4,6 +4,10 @@ SQLite stores each listener’s saved tracks in `personal_collection`. Migration
 
 Migration `20261227050000_release_follows.sql` stores a unique user and artist pair in `release_follow`. Following an artist shows their accessible album-artist releases in My Library, including future additions. Following and unfollowing leave ratings, likes and saved tracks unchanged.
 
+Migration `20261227060000_pulse.sql` stores Pulse starts in `pulse_play` with the listener, track, Unix timestamp in seconds, session and playback outcome. A conditional insert enforces the rolling 24-hour limit across devices. A listener can replace or clear the single `pulse_feedback` row for a track without changing playback history or library preferences.
+
+Migration `20261227070000_pulse_mixes.sql` keeps the latest calendar period and up to 24 ordered track IDs per listener and requested mode in `pulse_mix`. Playback resolves these IDs against the current catalog. Removing a listener deletes their editions, history and feedback.
+
 ## Required invariants
 
 - Track independent reasons for retention. Manual saves, uploads, direct likes, album likes and artist likes can overlap. Preserve ambiguous legacy memberships as explicit saves during migration.

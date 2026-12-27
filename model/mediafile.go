@@ -576,6 +576,7 @@ type CollectionState struct {
 }
 
 type MediaFileRepository interface {
+	PulseRepository
 	CollectTracks(ctx context.Context, resource, id string) error
 	UncollectTracks(ctx context.Context, resource, id string) error
 	SetCollected(ctx context.Context, id string, collected bool) (CollectionState, error)

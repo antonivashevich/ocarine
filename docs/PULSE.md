@@ -4,6 +4,12 @@
 
 Offer artist and genre selection. Skipping starts with accessible community favourites. Support mood, activity, genre, language and familiarity controls. Default to 70% familiar and 30% unfamiliar music. A listener can change that split.
 
+## Playback and storage
+
+Home offers setup on the first Pulse launch. Tune Pulse saves settings per listener in the current browser. The server stores listening events and feedback, and returns up to 100 recent events from accessible libraries. The history view lets listeners change feedback or start a stream from a track.
+
+The player requests up to 24 tracks at a time and asks for more when three or fewer remain. Queueing a track leaves it eligible until playback starts. If both pools run out, the stream ends. Artist and album radio and Instant Mix use the same eligibility checks and play a finite selection. When the similarity service is unavailable, the player uses local metadata.
+
 ## Candidate selection
 
 1. Restrict results to accessible, playable recordings. Apply [preference precedence](DATABASE.md), explicit artist and genre exclusions, and a per-listener rolling 24-hour repeat guard. Manual play is outside the guard.
@@ -30,7 +36,9 @@ Pulse, Discovery, Favourites, Nostalgia, Artist Radio, Track Radio, Mix and Surp
 
 - Daily mixes cover individual taste, repeated listens, morning energy, evening relaxation, focus and workouts.
 - Weekly mixes cover discoveries, new releases, forgotten songs and hidden gems.
-- Monthly mixes summarize the listener’s most played tracks.
+- Monthly mixes rank tracks by recorded scrobbles over the preceding 30 days.
+
+The first request for a scheduled mode creates a personal edition. The server checks editions at local midnight and renews weekly editions on Monday and monthly editions on the first day of the month. Opening an overdue edition also refreshes it. Stored track IDs guide ordering. Library access, preferences, exclusions, queued tracks and the repeat guard are checked again on every request. Explicit taste and activity settings can override the default ordering.
 
 ## Later audio analysis
 

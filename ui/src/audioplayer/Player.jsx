@@ -7,6 +7,7 @@ import {
   createMuiTheme,
   useAuthState,
   useDataProvider,
+  useNotify,
   useTranslate,
 } from 'react-admin'
 import ReactGA from 'react-ga'
@@ -27,6 +28,7 @@ import {
   syncQueue,
 } from '../actions'
 import Dock from './Dock'
+import { createPulsePlayback } from '../pulse/playback'
 import { qualities } from '../transcode/browserProfile'
 import { sendNotification } from '../utils'
 import subsonic from '../subsonic'
@@ -62,6 +64,29 @@ const Player = () => {
   // without re-triggering on every queue/position change
   const playerStateRef = useRef(playerState)
   playerStateRef.current = playerState
+
+  const notify = useNotify()
+  const pulse = useRef(null)
+  const audioRef = useRef(null)
+  audioRef.current = audioInstance
+  if (!pulse.current)
+    pulse.current = createPulsePlayback(
+      dataProvider,
+      dispatch,
+      () => playerStateRef.current,
+      () => audioRef.current,
+      () => notify('ra.page.error', 'warning'),
+    )
+  const skip = useCallback(() => {
+    const audio = audioRef.current
+    if (audio && !audio.error)
+      pulse.current.finish(
+        currentTrackIdRef.current,
+        audio.currentTime,
+        audio.duration,
+        true,
+      )
+  }, [])
 
   currentTrackIdRef.current = currentTrackId
 
@@ -303,6 +328,7 @@ const Player = () => {
         context.resume()
       }
 
+      pulse.current.started(info)
       dispatch(currentPlaying(info))
       if (info.duration) {
         const song = info.song
@@ -369,6 +395,7 @@ const Player = () => {
 
   const onAudioEnded = useCallback(
     (currentPlayId, audioLists, info) => {
+      pulse.current.finish(info.trackId, info.duration, info.duration, false)
       if (currentTrackId && !info.isRadio) {
         const posMs = Math.floor((info.duration || 0) * 1000)
         subsonic.reportPlayback(currentTrackId, posMs, 'stopped')
@@ -392,6 +419,7 @@ const Player = () => {
 
   const onAudioError = useCallback(
     (error, currentPlayId, audioLists, audioInfo) => {
+      pulse.current.failed()
       // Invalidate all cached decisions — token may be stale
       decisionService.invalidateAll()
 
@@ -433,8 +461,8 @@ const Player = () => {
   }
 
   const handlers = useMemo(
-    () => keyHandlers(audioInstance, playerState),
-    [audioInstance, playerState],
+    () => keyHandlers(audioInstance, playerState, skip),
+    [audioInstance, playerState, skip],
   )
 
   useEffect(() => {
@@ -493,6 +521,7 @@ const Player = () => {
       />
       {authenticated && (
         <Dock
+          onSkip={skip}
           engine={engine}
           audio={audioInstance}
           state={playerState}

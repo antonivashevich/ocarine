@@ -92,10 +92,11 @@ const AlbumActions = ({
   }, [dispatch, record])
 
   const handleRadio = React.useCallback(() => {
-    playSimilar(dataProvider, dispatch, notify, record.id).catch(() =>
-      notify('ra.page.error', 'warning'),
-    )
-  }, [dataProvider, dispatch, notify, record.id])
+    playSimilar(dataProvider, dispatch, notify, record.id, {
+      artistId:
+        record.albumArtistId || record.artistId || data?.[ids?.[0]]?.artistId,
+    }).catch(() => notify('ra.page.error', 'warning'))
+  }, [dataProvider, dispatch, notify, record, data, ids])
 
   return (
     <TopToolbar className={className} {...sanitizeListRestProps(rest)}>

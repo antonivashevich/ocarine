@@ -1,4 +1,4 @@
-const keyHandlers = (audioInstance, playerState) => {
+const keyHandlers = (audioInstance, playerState, onSkip) => {
   const nextSong = () => {
     const idx = playerState.queue.findIndex(
       (item) => item.uuid === playerState.current.uuid,
@@ -29,7 +29,10 @@ const keyHandlers = (audioInstance, playerState) => {
       window.location.href = `#/album/${playerState.current?.song.albumId}/show`
     },
     NEXT_SONG: (e) => {
-      if (!e.metaKey && nextSong()) audioInstance && audioInstance.playNext()
+      if (!e.metaKey && nextSong() && audioInstance) {
+        onSkip?.()
+        audioInstance.playNext()
+      }
     },
   }
 }

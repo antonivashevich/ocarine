@@ -1,17 +1,16 @@
 import React, { useEffect, useState } from 'react'
 import { useAuthenticated, useTranslate, useVersion } from 'react-admin'
-import { useDispatch, useSelector } from 'react-redux'
+import { useSelector } from 'react-redux'
 import Shelf from './Shelf'
-import { RiVoiceprintLine, RiPlayFill, RiShuffleLine } from 'react-icons/ri'
-import { shuffleTracks } from '../actions'
+import { RiVoiceprintLine } from 'react-icons/ri'
+import PulseControls from '../pulse/PulseControls'
 import HomeSections from './HomeSections'
 import { PulseSphere } from './PulseSphere'
-import { list, play, dailyMix } from './music'
+import { list, dailyMix } from './music'
 
 export default function Home() {
   useAuthenticated()
-  const t = useTranslate(),
-    dispatch = useDispatch()
+  const t = useTranslate()
   const version = useVersion()
   const libraries = useSelector((s) => s.library.selectedLibraries)
   const [data, setData] = useState(null)
@@ -35,6 +34,13 @@ export default function Home() {
           setData({
             history: history.filter((s) => s.playCount || s.playDate),
             saved,
+            genres: [
+              ...new Set(
+                tracks
+                  .flatMap((s) => s.tags?.genre || [s.genre])
+                  .filter(Boolean),
+              ),
+            ],
             albums,
             artists,
             random,
@@ -144,22 +150,11 @@ export default function Home() {
                     : 'ocarine.explore',
               )}
             </p>
-            <button disabled={empty} onClick={() => dispatch(play(mix))}>
-              <RiPlayFill size={23} />
-              {t('ocarine.playPulse')}
-            </button>
-            <button
-              disabled={empty}
-              aria-label={t('ocarine.shuffle')}
-              title={t('ocarine.shuffle')}
-              onClick={() =>
-                dispatch(
-                  shuffleTracks(Object.fromEntries(mix.map((s) => [s.id, s]))),
-                )
-              }
-            >
-              <RiShuffleLine size={20} />
-            </button>
+            <PulseControls
+              artists={artists}
+              genres={data.genres}
+              empty={empty}
+            />
           </div>
         </div>
       </HomeSections>

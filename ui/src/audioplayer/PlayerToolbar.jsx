@@ -1,12 +1,19 @@
 import React, { useCallback } from 'react'
 import { useDispatch } from 'react-redux'
-import { useGetOne } from 'react-admin'
+import {
+  useGetOne,
+  useNotify,
+  useDataProvider,
+  useTranslate,
+} from 'react-admin'
 import { GlobalHotKeys } from 'react-hotkeys'
 import IconButton from '@material-ui/core/IconButton'
 import { useMediaQuery } from '@material-ui/core'
-import { RiSaveLine } from 'react-icons/ri'
+import { RiSaveLine, RiVoiceprintLine } from 'react-icons/ri'
 import { LoveButton, useToggleLove } from '../common'
 import { openSaveQueueDialog } from '../actions'
+import { playPulse } from '../pulse/playback'
+import { preferences, defaults } from '../pulse/session'
 import { keyMap } from '../hotkeys'
 import { makeStyles } from '@material-ui/core/styles'
 
@@ -57,6 +64,34 @@ const useStyles = makeStyles((theme) => ({
 
 const PlayerToolbar = ({ id, isRadio }) => {
   const dispatch = useDispatch()
+  const provider = useDataProvider(),
+    notify = useNotify(),
+    t = useTranslate()
+  const seedButton = !isRadio && id && (
+    <IconButton
+      size="small"
+      aria-label={t('pulse.seed')}
+      title={t('pulse.seed')}
+      onClick={async () => {
+        try {
+          if (
+            !(await playPulse(
+              provider,
+              dispatch,
+              { ...(preferences() || defaults), mode: 'pulse' },
+              false,
+              id,
+            ))
+          )
+            notify('pulse.exhausted', 'info')
+        } catch {
+          notify('ra.page.error', 'warning')
+        }
+      }}
+    >
+      <RiVoiceprintLine size={19} />
+    </IconButton>
+  )
   const { data, loading } = useGetOne('song', id, { enabled: !!id && !isRadio })
   const [toggleLove, toggling] = useToggleLove('song', data)
   const isDesktop = useMediaQuery('(min-width:810px)')
@@ -104,11 +139,15 @@ const PlayerToolbar = ({ id, isRadio }) => {
       <GlobalHotKeys keyMap={keyMap} handlers={handlers} allowChanges />
       {isDesktop ? (
         <li className={`${listItemClass} item`}>
+          {seedButton}
           {saveQueueButton}
           {loveButton}
         </li>
       ) : (
         <>
+          {seedButton && (
+            <li className={`${listItemClass} item`}>{seedButton}</li>
+          )}
           <li className={`${listItemClass} item`}>{saveQueueButton}</li>
           <li className={`${listItemClass} item`}>{loveButton}</li>
         </>

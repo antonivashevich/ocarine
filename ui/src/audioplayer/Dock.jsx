@@ -78,6 +78,7 @@ export default function Dock({
   engine,
   quality,
   onQualityChange,
+  onSkip,
 }) {
   const t = useTranslate(),
     dispatch = useDispatch()
@@ -360,7 +361,11 @@ export default function Dock({
               playing ? RiPauseFill : RiPlayFill,
               () => audio.togglePlay(),
             )}
-            {button('next', RiSkipForwardFill, () => audio.playNext())}
+            {button('next', RiSkipForwardFill, () => {
+              onSkip?.()
+              if (song?.pulse && queue.at(-1) === track) audio.pause()
+              else audio.playNext()
+            })}
             {button(
               one ? 'single' : 'repeat',
               one ? RiRepeatOneLine : RiRepeatLine,

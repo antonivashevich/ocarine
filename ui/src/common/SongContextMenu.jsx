@@ -99,7 +99,7 @@ export const SongContextMenu = ({
       action: (record) => dispatch(addTracks({ [record.id]: record })),
     },
     instantMix: {
-      enabled: config.enableExternalServices,
+      enabled: true,
       label: translate('resources.song.actions.instantMix'),
       action: async (record) => {
         notify('message.startingInstantMix', { type: 'info' })

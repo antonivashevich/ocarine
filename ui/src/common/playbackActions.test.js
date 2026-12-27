@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { playSimilar } from './playbackActions'
 import subsonic from '../subsonic'
+vi.mock('../config', () => ({ default: { enableExternalServices: true } }))
 vi.mock('../subsonic', () => ({ default: { getSimilarSongs2: vi.fn() } }))
 
 it('preserves mix order and excludes a blocked seed and other blocked suggestions', async () => {
@@ -13,22 +14,42 @@ it('preserves mix order and excludes a blocked seed and other blocked suggestion
     },
   })
   const provider = {
-    getList: vi.fn().mockResolvedValue({ data: [{ id: 'a' }, { id: 'b' }] }),
+    pulseMix: vi.fn().mockResolvedValue({ data: [{ id: 'a' }, { id: 'b' }] }),
   }
   const dispatch = vi.fn()
   await playSimilar(provider, dispatch, vi.fn(), 'seed', {
     seedRecord: { id: 'seed' },
   })
-  expect(provider.getList).toHaveBeenCalledWith(
-    'song',
-    expect.objectContaining({
-      filter: expect.objectContaining({
-        recommended: true,
-        id: ['seed', 'b', 'excluded', 'a'],
-      }),
-    }),
+  expect(provider.pulseMix).toHaveBeenCalledWith(
+    expect.objectContaining({ candidates: ['seed', 'b', 'excluded', 'a'] }),
   )
-  const action = dispatch.mock.calls[0][0]
+  const action = dispatch.mock.calls.at(-1)[0]
   expect(action.id).toBe('b')
   expect(Object.keys(action.data)).toEqual(['b', 'a'])
+})
+it('uses Pulse eligibility and marks radio tracks for the rolling guard', async () => {
+  subsonic.getSimilarSongs2.mockResolvedValue({
+    json: {
+      'subsonic-response': {
+        status: 'ok',
+        similarSongs2: { song: [{ id: 'one' }, { id: 'two' }] },
+      },
+    },
+  })
+  const provider = {
+    getList: vi
+      .fn()
+      .mockResolvedValue({ data: [{ id: 'one' }, { id: 'two' }] }),
+    pulseMix: vi.fn().mockResolvedValue({ data: [{ id: 'two' }] }),
+  }
+  const dispatch = vi.fn()
+  await playSimilar(provider, dispatch, vi.fn(), 'artist')
+  expect(provider.pulseMix).toHaveBeenCalledWith(
+    expect.objectContaining({ candidates: ['one', 'two'] }),
+  )
+  expect(dispatch.mock.calls.at(-1)[0].data).toEqual({
+    two: expect.objectContaining({
+      pulse: expect.objectContaining({ finite: true }),
+    }),
+  })
 })

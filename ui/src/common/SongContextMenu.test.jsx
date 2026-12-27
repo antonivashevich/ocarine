@@ -37,6 +37,9 @@ vi.mock('react-admin', async (importOriginal) => {
       window.location.hash = `#${url}`
     },
     useDataProvider: () => ({
+      pulseMix: async ({ candidates }) => ({
+        data: candidates.map((id) => ({ id })),
+      }),
       getList: async (_, { filter }) => ({
         data: filter.id.map((id) => ({ id })),
       }),

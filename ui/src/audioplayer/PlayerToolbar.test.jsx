@@ -18,6 +18,9 @@ vi.mock('@material-ui/core', async () => {
 
 vi.mock('react-admin', () => ({
   useGetOne: vi.fn(),
+  useDataProvider: () => ({}),
+  useNotify: () => vi.fn(),
+  useTranslate: () => (k) => k,
 }))
 
 vi.mock('react-redux', () => ({
@@ -114,7 +117,10 @@ describe('<PlayerToolbar />', () => {
 
       // Each button should be in its own list item
       const listItems = screen.getAllByRole('listitem')
-      expect(listItems).toHaveLength(2)
+      expect(listItems).toHaveLength(3)
+      expect(
+        screen.getByRole('button', { name: 'pulse.seed' }),
+      ).toBeInTheDocument()
 
       // Verify both buttons are rendered
       expect(screen.getByTestId('save-queue-button')).toBeInTheDocument()

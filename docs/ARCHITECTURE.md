@@ -2,7 +2,7 @@
 
 ## Baseline at c98476c0
 
-The Go server serves an embedded Vite client. The React 17 client still uses React Admin, Material UI and Redux. Start at `ui/src/App.jsx`, `ui/src/layout/Home.jsx` and `ui/src/audioplayer/Dock.jsx`. The current shell has a dock and collection views. These precede the Pulse engine.
+The Go server serves an embedded Vite client. The React 17 client still uses React Admin, Material UI and Redux. Start at `ui/src/App.jsx`, `ui/src/layout/Home.jsx` and `ui/src/audioplayer/Dock.jsx`. The Pulse controls in `ui/src/pulse/` use the native endpoints in `server/nativeapi/pulse.go`. The server checks eligibility and ranks tracks in `persistence/pulse.go`.
 
 The native API in `server/nativeapi` and the compatibility API in `server/subsonic` share model and persistence code. Trace rating changes from `ui/src/common/RatingField.jsx` through LoveButton and useToggleLove. Collection changes span `server/nativeapi/native_api.go`, `persistence/mediafile_repository.go` and the [membership table](DATABASE.md). Exercise both APIs when changing shared filters.
 
