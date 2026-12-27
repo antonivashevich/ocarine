@@ -520,6 +520,8 @@ button.oc-collect:disabled {
   flex: 1;
   min-width: 0;
 }
+.oc-top-track b,
+.oc-top-track small,
 .oc-row b,
 .oc-row small,
 .oc-player b,
@@ -532,10 +534,12 @@ button.oc-collect:disabled {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.oc-top-track b,
 .oc-row b {
   font-size: 14px;
   font-weight: 600;
 }
+.oc-top-track small,
 .oc-row small,
 .oc-player small,
 #oc-results small {
@@ -1058,7 +1062,7 @@ tr:is(:hover, :focus-within) .oc-track-title > button:enabled svg {
 .oc-top-track {
   cursor: pointer;
 }
-.oc-top-rank {
+.oc-top-track .oc-top-rank {
   width: 24px;
   text-align: center;
   color: var(--oc-muted);
@@ -1066,7 +1070,8 @@ tr:is(:hover, :focus-within) .oc-track-title > button:enabled svg {
   font-size: 13px;
   flex: none;
 }
-.oc-top-duration {
+.oc-top-track .oc-top-duration {
+  flex: none;
   color: var(--oc-muted);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
@@ -1124,4 +1129,43 @@ tr:is(:hover, :focus-within) .oc-track-title > button:enabled svg {
 }
 .oc-search-page [data-disliked='true']:hover {
   opacity: 1;
+}
+.oc-artist-playlists section {
+  margin: 22px 16px 8px;
+}
+.oc-artist-playlists h2 {
+  font-size: 19px;
+}
+.oc-load-more {
+  display: block;
+  margin: 20px auto;
+  padding: 10px 18px;
+  background: var(--oc-card);
+  color: var(--oc-text);
+  border: 1px solid var(--oc-lavender);
+  border-radius: 24px;
+  cursor: pointer;
+}
+
+.oc-top-track button:first-child {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+@media (max-width: 599px) {
+  .oc-top-track button:first-child {
+    gap: 7px;
+  }
+  .oc-top-track .oc-top-rank {
+    width: 16px;
+  }
+  .oc-top-track .oc-top-duration {
+    display: none;
+  }
+  .oc-search-page .oc-pick button:first-child {
+    gap: 6px;
+  }
 }

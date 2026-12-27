@@ -229,6 +229,10 @@ const wrapperDataProvider = {
       `${REST_URL}/preference/${resource}/${encodeURIComponent(id)}/${state}`,
       { method: 'PUT' },
     ),
+  setReleaseFollow: (id, follow) =>
+    fetchData(`${REST_URL}/release-follow/${encodeURIComponent(id)}`, {
+      method: follow ? 'PUT' : 'DELETE',
+    }),
   collectionStatus: (songId) =>
     fetchData(
       `${REST_URL}/song?collected=true&id=${encodeURIComponent(songId)}`,

@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom'
 import React, { useMemo } from 'react'
 import {
   Datagrid,
@@ -14,6 +15,7 @@ import {
   useRecordContext,
   BulkDeleteButton,
   usePermissions,
+  useTranslate,
 } from 'react-admin'
 import Switch from '@material-ui/core/Switch'
 import { makeStyles } from '@material-ui/core/styles'
@@ -52,12 +54,12 @@ const useStyles = makeStyles((theme) => ({
   },
 }))
 
-const PlaylistFilter = (props) => {
+const PlaylistFilter = ({ mine, ...props }) => {
   const { permissions } = usePermissions()
   return (
     <Filter {...props} variant={'outlined'}>
       <SearchInput source="q" alwaysOn />
-      {permissions === 'admin' && (
+      {permissions === 'admin' && !mine && (
         <ReferenceInput
           source="owner_id"
           label={'resources.playlist.fields.ownerName'}
@@ -146,6 +148,10 @@ export const PlaylistLove = ({ record, className }) => (
 PlaylistLove.defaultProps = { source: 'starred', sortable: false }
 
 const PlaylistList = (props) => {
+  const { pathname } = useLocation()
+  const t = useTranslate()
+  const shared = pathname === '/playlists/shared'
+  const mine = pathname === '/playlists/mine'
   const classes = useStyles()
   const isXsmall = useMediaQuery((theme) => theme.breakpoints.down('xs'))
   const isDesktop = useMediaQuery((theme) => theme.breakpoints.up('md'))
@@ -181,7 +187,21 @@ const PlaylistList = (props) => {
       classes={{ content: classes.content }}
       exporter={false}
       sort={{ field: 'name', order: 'ASC' }}
-      filters={<PlaylistFilter />}
+      filter={
+        shared
+          ? { public: true }
+          : mine
+            ? { owner_id: localStorage.getItem('userId') }
+            : undefined
+      }
+      title={
+        shared
+          ? t('ocarine.sharedPlaylists')
+          : mine
+            ? t('ocarine.myPlaylists')
+            : undefined
+      }
+      filters={<PlaylistFilter mine={mine} />}
       actions={<PlaylistListActions />}
       bulkActionButtons={!isXsmall && <PlaylistListBulkActions />}
     >

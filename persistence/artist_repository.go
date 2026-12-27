@@ -216,6 +216,9 @@ func (r *artistRepository) selectArtist(ctx context.Context, options ...model.Qu
 
 	query = r.applyLibraryFilterToArtistQuery(ctx, query)
 	query = query.GroupBy("artist.id")
+	if userID := loggedUser(ctx).ID; userID != "" && userID != invalidUserId {
+		query = query.Column(Expr("EXISTS (SELECT 1 FROM release_follow WHERE user_id = ? AND artist_id = artist.id) AS following_releases", userID))
+	}
 	return r.withAnnotation(ctx, query, "artist.id")
 }
 
@@ -705,6 +708,22 @@ func isLibraryIDFilter(filter Sqlizer) bool {
 
 func (r *artistRepository) Count(ctx context.Context, options ...rest.QueryOptions) (int64, error) {
 	return r.CountAll(ctx, r.parseRestOptions(ctx, options...))
+}
+
+func (r *artistRepository) SetReleaseFollow(ctx context.Context, id string, follow bool) error {
+	userID := loggedUser(ctx).ID
+	if userID == "" || userID == invalidUserId {
+		return model.ErrNotFound
+	}
+	if _, err := r.Get(ctx, id); err != nil {
+		return err
+	}
+	if follow {
+		_, err := r.executeSQL(ctx, Insert("release_follow").Columns("user_id", "artist_id").Values(userID, id).Suffix("ON CONFLICT DO NOTHING"))
+		return err
+	}
+	_, err := r.executeSQL(ctx, Delete("release_follow").Where(Eq{"user_id": userID, "artist_id": id}))
+	return err
 }
 
 func (r *artistRepository) Read(ctx context.Context, id string) (*model.Artist, error) {

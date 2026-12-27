@@ -29,7 +29,7 @@ const useStyles = makeStyles(
   },
 )
 
-function summarizeQuality(ids, data) {
+function summarizeQuality(ids, data, t) {
   const tracks = (ids || []).map((id) => data?.[id]).filter(Boolean)
   if (!tracks.length) return ''
   const suffixes = [
@@ -40,18 +40,20 @@ function summarizeQuality(ids, data) {
   const bitRates = tracks.map((t) => t.bitRate).filter(Boolean)
   const parts = []
   if (suffixes.length) parts.push(suffixes.slice(0, 2).join(' / '))
-  if (bitDepths.length) parts.push(`${Math.max(...bitDepths)}-bit`)
+  if (bitDepths.length)
+    parts.push(t('ocarine.bitDepth', { depth: Math.max(...bitDepths) }))
   if (sampleRates.length)
     parts.push(
-      `${(Math.max(...sampleRates) / 1000).toFixed(1).replace(/\.0$/, '')} kHz`,
+      t('ocarine.sampleRate', { rate: Math.max(...sampleRates) / 1000 }),
     )
-  else if (bitRates.length) parts.push(`${Math.max(...bitRates)} kbps`)
+  else if (bitRates.length)
+    parts.push(t('ocarine.bitrate', { rate: Math.max(...bitRates) }))
   return parts.join(' · ')
 }
 
 const AlbumDetailsWithQuality = ({ context, record }) => {
   const { ids, data } = useListContext()
-  const qualitySummary = summarizeQuality(ids, data)
+  const qualitySummary = summarizeQuality(ids, data, useTranslate())
   return (
     <AlbumDetails
       {...context}

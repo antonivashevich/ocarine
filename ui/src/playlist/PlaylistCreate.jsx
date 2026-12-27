@@ -13,7 +13,6 @@ import {
 import { Title } from '../common'
 
 const PlaylistCreate = (props) => {
-  const { basePath } = props
   const refresh = useRefresh()
   const notify = useNotify()
   const redirect = useRedirect()
@@ -25,7 +24,7 @@ const PlaylistCreate = (props) => {
 
   const onSuccess = () => {
     notify('ra.notification.created', 'info', { smart_count: 1 })
-    redirect('list', basePath)
+    redirect('/playlists/mine')
     refresh()
   }
 

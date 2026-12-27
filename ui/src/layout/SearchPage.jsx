@@ -19,6 +19,7 @@ export default function SearchPage() {
   const libraries = useSelector((s) => s.library.selectedLibraries)
   const initialQ = new URLSearchParams(location.search).get('q') || ''
   const [input, setInput] = useState(initialQ)
+  const [limit, setLimit] = useState(24)
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
@@ -26,6 +27,7 @@ export default function SearchPage() {
 
   useEffect(() => {
     setInput(initialQ)
+    setLimit(24)
   }, [initialQ])
 
   const q = initialQ.trim()
@@ -40,7 +42,7 @@ export default function SearchPage() {
     }
     setLoading(true)
     setError(false)
-    search(q, () => live, 24)
+    search(q, () => live, limit)
       .then((res) => {
         if (live) {
           setRows(res)
@@ -56,7 +58,7 @@ export default function SearchPage() {
     return () => {
       live = false
     }
-  }, [q, libraries, version, attempt])
+  }, [q, libraries, version, attempt, limit])
 
   const submit = (e) => {
     e.preventDefault()
@@ -174,6 +176,14 @@ export default function SearchPage() {
                 ))}
               </div>
             </section>
+          )}
+          {Object.values(grouped).some((items) => items.length === limit) && (
+            <button
+              className="oc-load-more"
+              onClick={() => setLimit((n) => n + 24)}
+            >
+              {t('ocarine.loadMore')}
+            </button>
           )}
         </>
       )}

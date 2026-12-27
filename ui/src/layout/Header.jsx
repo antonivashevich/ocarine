@@ -58,15 +58,13 @@ export default function Header() {
           .catch(() => {
             if (live) setResults(false)
           }),
-      220,
+      config.uiSearchDebounceMs ?? 220,
     )
     return () => {
       live = false
       clearTimeout(timer)
     }
   }, [q, libraries, open])
-  const debounceMs = config.uiSearchDebounceMs || 220
-  void debounceMs
   function save(items) {
     setRecent(items)
     localStorage.setItem(storage, JSON.stringify(items))

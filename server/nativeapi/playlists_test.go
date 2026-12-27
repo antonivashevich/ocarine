@@ -136,6 +136,24 @@ var _ = Describe("Playlist Tracks Endpoint", func() {
 		return bytes.NewReader(b)
 	}
 
+	It("limits shared artist playlists to public lists containing an accessible artist track", func() {
+		Expect(ds.MediaFile().Put(ctx, &model.MediaFile{ID: "mf-1", LibraryID: model.DefaultLibraryID, Path: "mf-1.mp3", ArtistID: "ar1"})).To(Succeed())
+		for _, id := range []string{"shared", "private", "unrelated"} {
+			track := "mf-1"
+			if id == "unrelated" {
+				track = "mf-2"
+			}
+			pls := &model.Playlist{ID: id, Name: id, Public: id != "private"}
+			pls.AddMediaFilesByID([]string{track})
+			putPlaylist(pls)
+		}
+		router.ServeHTTP(w, createAuthenticatedRequest("GET", "/playlist?public=true&artist_id=ar1"))
+		Expect(w.Code).To(Equal(200))
+		var results model.Playlists
+		Expect(json.Unmarshal(w.Body.Bytes(), &results)).To(Succeed())
+		Expect(results).To(ConsistOf(HaveField("ID", "shared")))
+	})
+
 	Describe("POST /playlist/{playlistId}/tracks", func() {
 		var plsSvc *mockPlaylistsService
 

@@ -128,14 +128,14 @@ const PlaylistsSubMenu = ({ state, setState, sidebarIsOpen, dense }) => {
     allPlaylists.forEach((pls) => {
       if (userId === pls.ownerId) {
         myPlaylists.push(pls)
-      } else {
+      } else if (pls.public) {
         sharedPlaylists.push(pls)
       }
     })
   }
 
   const onPlaylistConfig = useCallback(
-    () => history.push('/playlist'),
+    () => history.push('/playlists/mine'),
     [history],
   )
 

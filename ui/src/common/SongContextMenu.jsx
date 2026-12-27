@@ -1,3 +1,4 @@
+import { manuallySaved, toggleManualSave } from './collection'
 import React, { useState } from 'react'
 import PropTypes from 'prop-types'
 import { useDispatch } from 'react-redux'
@@ -122,19 +123,7 @@ export const SongContextMenu = ({
       ),
       action: async () => {
         try {
-          const res = await dataProvider.setCollected(songId, !collected)
-          const stillCollected =
-            res?.data?.collected !== undefined
-              ? !!res.data.collected
-              : !collected
-          notify(
-            collected && stillCollected
-              ? 'resources.collection.retainedByLike'
-              : stillCollected
-                ? 'resources.collection.added'
-                : 'resources.collection.removed',
-            'info',
-          )
+          await toggleManualSave(dataProvider, notify, songId, collected)
           refresh()
         } catch {
           notify('ra.page.error', 'warning')
@@ -212,7 +201,8 @@ export const SongContextMenu = ({
     dataProvider
       .collectionStatus(songId)
       .then(({ data }) => {
-        setCollected(data.some((song) => song.id === songId))
+        const song = data.find((song) => song.id === songId)
+        setCollected(!!song && manuallySaved({ ...song, collected: true }))
       })
       .catch(() => notify('ra.page.error', 'warning'))
     if (!playlistsLoaded) {

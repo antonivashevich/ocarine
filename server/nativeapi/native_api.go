@@ -72,6 +72,8 @@ func (api *Router) routes() http.Handler {
 		rx(r, "/user", api.users.Repository(), true)
 		rx(r, "/song", api.ds.MediaFile(), false)
 		r.Put("/preference/{resource}/{id}/{state}", api.changePreference)
+		r.Put("/release-follow/{id}", api.changeReleaseFollow)
+		r.Delete("/release-follow/{id}", api.changeReleaseFollow)
 		r.Put("/collection/{id}", api.changeCollection)
 		r.Delete("/collection/{id}", api.changeCollection)
 		rx(r, "/album", api.ds.Album(), false)
@@ -265,15 +267,34 @@ func adminOnlyMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-func (api *Router) changeCollection(w http.ResponseWriter, r *http.Request) {
+func (api *Router) changeReleaseFollow(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
-	collected := r.Method == http.MethodPut
-	state, err := api.ds.MediaFile().SetCollected(r.Context(), id, collected)
+	follow := r.Method == http.MethodPut
+	err := api.ds.Artist().SetReleaseFollow(r.Context(), id, follow)
 	switch {
 	case errors.Is(err, model.ErrNotFound):
 		http.NotFound(w, r)
 	case err != nil:
-		http.Error(w, http.StatusText(500), 500)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+	default:
+		_ = rest.RespondWithJSON(w, http.StatusOK, map[string]any{"id": id, "followingReleases": follow})
+	}
+}
+
+func (api *Router) changeCollection(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	collected := r.Method == http.MethodPut
+	var state model.CollectionState
+	err := api.ds.WithTxRetry(r.Context(), func(ctx context.Context, tx model.DataStore) error {
+		var err error
+		state, err = tx.MediaFile().SetCollected(ctx, id, collected)
+		return err
+	})
+	switch {
+	case errors.Is(err, model.ErrNotFound):
+		http.NotFound(w, r)
+	case err != nil:
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 	default:
 		_ = rest.RespondWithJSON(w, http.StatusOK, map[string]any{
 			"id":        id,
@@ -325,7 +346,7 @@ func (api *Router) changePreference(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, model.ErrNotFound):
 		http.NotFound(w, r)
 	case err != nil:
-		http.Error(w, http.StatusText(500), 500)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 	default:
 		_ = rest.RespondWithJSON(w, http.StatusOK, map[string]any{"id": id, "rating": rating, "starred": rating == 5})
 	}

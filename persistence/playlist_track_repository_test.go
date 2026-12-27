@@ -27,68 +27,57 @@ var _ = Describe("PlaylistTrackRepository", func() {
 	})
 
 	It("hides disliked tracks from native playlist pages and counts without changing positions", func() {
-		before, err := repo.ReadAll(ctx)
+		listener := quoteUserCtx(ctx)
+		before, err := repo.ReadAll(listener)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(before).To(HaveLen(2))
 		songs := NewMediaFileRepository(GetDBXBuilder())
 		id := before[0].MediaFileID
-		DeferCleanup(func() { _ = songs.SetRating(ctx, 0, id) })
-		Expect(songs.SetRating(ctx, 1, id)).To(Succeed())
-		Expect(repo.Count(ctx)).To(Equal(int64(1)))
-		visible, err := repo.ReadAll(ctx)
+		Expect(songs.SetRating(listener, 1, id)).To(Succeed())
+		Expect(repo.Count(listener)).To(Equal(int64(1)))
+		visible, err := repo.ReadAll(listener)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(visible).To(ConsistOf(HaveField("ID", before[1].ID)))
-		Expect(repo.GetAll(ctx)).To(HaveLen(2))
-		Expect(songs.SetRating(ctx, 0, id)).To(Succeed())
-		Expect(repo.ReadAll(ctx)).To(HaveExactElements(
+		Expect(repo.GetAll(listener)).To(HaveLen(2))
+		Expect(repo.ReadAll(ctx)).To(HaveLen(2))
+		Expect(songs.SetRating(listener, 0, id)).To(Succeed())
+		Expect(repo.ReadAll(listener)).To(HaveExactElements(
 			And(HaveField("ID", before[0].ID), HaveField("MediaFileID", id)),
 			And(HaveField("ID", before[1].ID), HaveField("MediaFileID", before[1].MediaFileID)),
 		))
 	})
 
 	It("applies track, album, artist preference precedence in playlist views", func() {
-		before, err := repo.ReadAll(ctx)
+		listener := quoteUserCtx(ctx)
+		before, err := repo.ReadAll(listener)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(before).To(HaveLen(2))
 		songs := NewMediaFileRepository(GetDBXBuilder())
 		albums := NewAlbumRepository(GetDBXBuilder())
 		artists := NewArtistRepository(GetDBXBuilder())
 		first := before[0]
-		DeferCleanup(func() {
-			_ = songs.SetRating(ctx, 0, first.MediaFileID)
-			_ = songs.SetStar(ctx, false, first.MediaFileID)
-			_ = albums.SetRating(ctx, 0, first.AlbumID)
-			_ = albums.SetStar(ctx, false, first.AlbumID)
-			_ = artists.SetRating(ctx, 0, first.ArtistID)
-			_ = artists.SetStar(ctx, true, artistBeatles.ID)
-		})
-
-		// Artist dislike hides the neutral track from playlist views
-		Expect(artists.SetStar(ctx, false, first.ArtistID)).To(Succeed())
-		Expect(artists.SetRating(ctx, 1, first.ArtistID)).To(Succeed())
-		visible, err := repo.ReadAll(ctx)
+		Expect(artists.SetStar(listener, false, first.ArtistID)).To(Succeed())
+		Expect(artists.SetRating(listener, 1, first.ArtistID)).To(Succeed())
+		visible, err := repo.ReadAll(listener)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(visible).To(HaveLen(1))
 		Expect(visible[0].ID).To(Equal(before[1].ID))
 
-		// Direct track like overrides the artist dislike
-		Expect(songs.SetStar(ctx, true, first.MediaFileID)).To(Succeed())
-		visible, err = repo.ReadAll(ctx)
+		Expect(songs.SetStar(listener, true, first.MediaFileID)).To(Succeed())
+		visible, err = repo.ReadAll(listener)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(visible).To(HaveLen(2))
 
-		// Album like also overrides artist dislike when track is neutral
-		Expect(songs.SetStar(ctx, false, first.MediaFileID)).To(Succeed())
-		Expect(albums.SetStar(ctx, true, first.AlbumID)).To(Succeed())
-		visible, err = repo.ReadAll(ctx)
+		Expect(songs.SetStar(listener, false, first.MediaFileID)).To(Succeed())
+		Expect(albums.SetStar(listener, true, first.AlbumID)).To(Succeed())
+		visible, err = repo.ReadAll(listener)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(visible).To(HaveLen(2))
 
-		// Direct track dislike overrides album like
-		Expect(songs.SetRating(ctx, 1, first.MediaFileID)).To(Succeed())
-		visible, err = repo.ReadAll(ctx)
+		Expect(songs.SetRating(listener, 1, first.MediaFileID)).To(Succeed())
+		visible, err = repo.ReadAll(listener)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(visible).To(HaveLen(1))
+		Expect(visible).To(ConsistOf(HaveField("ID", before[1].ID)))
 	})
 
 	Describe("GetCursor", func() {

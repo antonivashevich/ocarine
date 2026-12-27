@@ -1,3 +1,4 @@
+import { search } from './search'
 import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -77,5 +78,39 @@ describe('<SearchPage />', () => {
       }),
     )
     expect(mockDispatch).not.toHaveBeenCalled()
+  })
+})
+
+it('reaches and recovers a disliked song beyond the first 24 matches', async () => {
+  const matches = Array.from({ length: 24 }, (_, i) => ({
+    type: 'song',
+    item: { id: String(i), title: 'Repeat' },
+  }))
+  search
+    .mockResolvedValueOnce(matches)
+    .mockResolvedValueOnce([
+      ...matches,
+      { type: 'song', item: { id: 'last', title: 'Repeat', rating: 1 } },
+    ])
+  render(
+    <MemoryRouter initialEntries={['/search?q=Repeat']}>
+      <SearchPage />
+    </MemoryRouter>,
+  )
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'ocarine.loadMore' }),
+  )
+  await waitFor(() =>
+    expect(search).toHaveBeenLastCalledWith('Repeat', expect.any(Function), 48),
+  )
+  fireEvent.click(
+    await screen.findByRole('button', {
+      name: 'ocarine.dislike',
+      pressed: true,
+    }),
+  )
+  expect(mockSetPreference).toHaveBeenCalledWith('song', {
+    id: 'last',
+    state: 'neutral',
   })
 })

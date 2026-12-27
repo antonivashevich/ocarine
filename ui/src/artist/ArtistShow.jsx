@@ -8,7 +8,7 @@ import {
   useRecordContext,
   useShowContext,
   useListContext,
-  useDataProvider,
+  useGetList,
   useTranslate,
   ReferenceManyField,
   Pagination,
@@ -16,6 +16,7 @@ import {
 } from 'react-admin'
 import { RiPlayFill } from 'react-icons/ri'
 import subsonic from '../subsonic'
+import Shelf from '../layout/Shelf'
 import AlbumGridView from '../album/AlbumGridView'
 import MobileArtistDetails from './MobileArtistDetails'
 import DesktopArtistDetails from './DesktopArtistDetails'
@@ -153,30 +154,9 @@ const ArtistDiscography = ({ artistId, ...props }) => {
   )
 }
 
-const ArtistTopTracks = ({ artist }) => {
+const ArtistTopTracks = ({ tracks }) => {
   const t = useTranslate()
   const dispatch = useDispatch()
-  const dataProvider = useDataProvider()
-  const [tracks, setTracks] = useState([])
-
-  useEffect(() => {
-    let live = true
-    if (!artist?.id) return
-    dataProvider
-      .getList('song', {
-        filter: { artists_id: artist.id, missing: false },
-        sort: { field: 'play_count', order: 'DESC' },
-        pagination: { page: 1, perPage: 5 },
-      })
-      .then((res) => {
-        if (live) setTracks(res.data || [])
-      })
-      .catch(() => {})
-    return () => {
-      live = false
-    }
-  }, [artist?.id, dataProvider])
-
   if (!tracks.length) return null
   const map = Object.fromEntries(tracks.map((tr) => [tr.id, tr]))
   const ids = tracks.map((tr) => tr.id)
@@ -191,7 +171,6 @@ const ArtistTopTracks = ({ artist }) => {
             className="oc-pick oc-top-track"
             onClick={() => dispatch(playTracks(map, ids, track.id))}
           >
-            <span className="oc-top-rank">{idx + 1}</span>
             <button
               type="button"
               aria-label={t('ocarine.play') + ' ' + track.title}
@@ -200,6 +179,7 @@ const ArtistTopTracks = ({ artist }) => {
                 dispatch(playTracks(map, ids, track.id))
               }}
             >
+              <span className="oc-top-rank">{idx + 1}</span>
               <span className="oc-thumb">
                 <img alt="" src={subsonic.getCoverArtUrl(track, 96)} />
                 <RiPlayFill aria-hidden="true" />
@@ -230,7 +210,8 @@ const SimilarArtists = ({ record, artistInfo }) => {
     ]
     const seen = new Set()
     return raw.filter((a) => {
-      if (!a?.id || a.id === record?.id || seen.has(a.id)) return false
+      if (!a?.id || a.id === '-1' || a.id === record?.id || seen.has(a.id))
+        return false
       seen.add(a.id)
       return true
     })
@@ -259,42 +240,39 @@ const SimilarArtists = ({ record, artistInfo }) => {
   )
 }
 
-export const ArtistDetails = ({ artistInfo: infoProp, ...props }) => {
-  const record = useRecordContext(props)
+export const ArtistDetails = ({ genres, children }) => {
+  const record = useRecordContext()
   const isDesktop = useMediaQuery((theme) => theme.breakpoints.up('sm'), {
     noSsr: true,
   })
-  const [fetchedInfo, setFetchedInfo] = useState()
-  const artistInfo = infoProp || fetchedInfo
-
-  const biography = artistInfo?.biography || record.biography
-
+  const [info, setInfo] = useState()
+  const artistInfo = info?.id === record.id ? info.data : undefined
   useEffect(() => {
-    if (infoProp) return
+    let live = true
     subsonic
       .getArtistInfo(record.id)
       .then((resp) => resp.json['subsonic-response'])
       .then((data) => {
-        if (data.status === 'ok') {
-          setFetchedInfo(data.artistInfo)
-        }
+        if (live && data.status === 'ok')
+          setInfo({ id: record.id, data: data.artistInfo })
       })
-      .catch((e) => {
-        // eslint-disable-next-line no-console
-        console.error('error on artist page', e)
-      })
-    // Keyed on the record, not its id: a refreshed record must re-fetch, or the stale
-    // artistInfo state keeps winning the `||` above.
-  }, [record, infoProp])
-
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [record])
   const Component = isDesktop ? DesktopArtistDetails : MobileArtistDetails
   return (
-    <Component
-      artistInfo={artistInfo}
-      record={record}
-      biography={biography}
-      genres={props.genres}
-    />
+    <>
+      <Component
+        record={record}
+        artistInfo={artistInfo}
+        biography={artistInfo?.biography || record.biography}
+        genres={genres}
+      />
+      {children}
+      {children && <SimilarArtists record={record} artistInfo={artistInfo} />}
+    </>
   )
 }
 
@@ -304,26 +282,34 @@ const ArtistShowLayout = (props) => {
   const { width } = props
   const [, perPageOptions] = useAlbumsPerPage(width)
   const classes = useStyles()
-  const [artistInfo, setArtistInfo] = useState()
-  useResourceRefresh('artist', 'album')
+  useResourceRefresh('artist', 'album', 'song', 'playlist')
   useScrollRestoration(!!record?.id)
-
-  useEffect(() => {
-    let live = true
-    if (!record?.id) return
-    subsonic
-      .getArtistInfo(record.id)
-      .then((resp) => resp.json['subsonic-response'])
-      .then((data) => {
-        if (live && data.status === 'ok') {
-          setArtistInfo(data.artistInfo)
-        }
-      })
-      .catch(() => {})
-    return () => {
-      live = false
-    }
-  }, [record])
+  const songs = useGetList(
+    'song',
+    { page: 1, perPage: 5 },
+    { field: 'play_count', order: 'DESC' },
+    { artists_id: record?.id, missing: false },
+    { enabled: !!record?.id },
+  )
+  const tracks = songs.ids.map((id) => songs.data[id]).filter(Boolean)
+  const genres = [
+    ...new Set(
+      tracks
+        .flatMap((track) =>
+          track.genres?.length
+            ? track.genres.map((genre) => genre.name)
+            : [track.genre],
+        )
+        .filter(Boolean),
+    ),
+  ]
+  const playlists = useGetList(
+    'playlist',
+    { page: 1, perPage: 8 },
+    { field: 'updated_at', order: 'DESC' },
+    { artist_id: record?.id, public: true },
+    { enabled: !!record?.id },
+  )
 
   const maxPerPage = 90
   let perPage = 0
@@ -346,28 +332,35 @@ const ArtistShowLayout = (props) => {
   return (
     <>
       {record && <RaTitle title={<Title subTitle={record.name} />} />}
-      {record && <ArtistDetails artistInfo={artistInfo} />}
       {record && (
-        <div className={classes.actionsContainer}>
-          <ArtistActions record={record} className={classes.actions} />
-        </div>
+        <ArtistDetails genres={genres}>
+          <div className={classes.actionsContainer}>
+            <ArtistActions record={record} className={classes.actions} />
+          </div>
+          <ArtistTopTracks tracks={tracks} />
+          <ReferenceManyField
+            {...showContext}
+            addLabel={false}
+            reference="album"
+            target="artist_id"
+            sort={{ field: 'max_year', order: 'ASC' }}
+            filter={{ artist_id: record?.id }}
+            perPage={perPage}
+            pagination={pagination}
+          >
+            <ArtistDiscography artistId={record.id} {...props} />
+          </ReferenceManyField>
+          <div className="oc-artist-playlists">
+            <Shelf
+              title="artistPlaylists"
+              type="playlist"
+              items={playlists.ids
+                .map((id) => playlists.data[id])
+                .filter(Boolean)}
+            />
+          </div>
+        </ArtistDetails>
       )}
-      {record && <ArtistTopTracks artist={record} />}
-      {record && (
-        <ReferenceManyField
-          {...showContext}
-          addLabel={false}
-          reference="album"
-          target="artist_id"
-          sort={{ field: 'max_year', order: 'ASC' }}
-          filter={{ artist_id: record?.id }}
-          perPage={perPage}
-          pagination={pagination}
-        >
-          <ArtistDiscography artistId={record.id} {...props} />
-        </ReferenceManyField>
-      )}
-      {record && <SimilarArtists record={record} artistInfo={artistInfo} />}
     </>
   )
 }

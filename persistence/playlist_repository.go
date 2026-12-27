@@ -55,8 +55,11 @@ func NewPlaylistRepository(db dbx.Builder) model.PlaylistRepository {
 	r.db = db
 	r.tableName = "playlist"
 	r.registerModel(&model.Playlist{}, map[string]filterFunc{
-		"id":      idFilter("playlist"),
-		"q":       playlistFilter,
+		"id": idFilter("playlist"),
+		"q":  playlistFilter,
+		"public": func(_ SQL, value any) Sqlizer {
+			return Eq{"playlist.public": value == "true" || value == "1"}
+		},
 		"smart":   smartPlaylistFilter,
 		"starred": annotationBoolFilter("starred"),
 	})
@@ -395,11 +398,7 @@ func (r *playlistRepository) tracksQuery(ctx context.Context, query SelectBuilde
 		Join("media_file f on f.id = media_file_id").
 		Join("library on f.library_id = library.id").
 		Where(Eq{"playlist_id": id})
-	if userID != "" && userID != invalidUserId {
-		sel = sel.
-			Column(Expr("EXISTS (SELECT 1 FROM personal_collection WHERE user_id = ? AND media_file_id = f.id) AS collected", userID)).
-			Column(Expr("COALESCE((SELECT GROUP_CONCAT(DISTINCT reason) FROM personal_collection_reason WHERE user_id = ? AND media_file_id = f.id), '') AS collection_reasons_csv", userID))
-	}
+	sel = withCollection(ctx, sel, "f")
 	return sel
 }
 

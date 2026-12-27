@@ -1,3 +1,4 @@
+import { useArtistMetadata } from './useArtistMetadata'
 import React, { useState } from 'react'
 import { Typography, Collapse } from '@material-ui/core'
 import { makeStyles } from '@material-ui/core/styles'
@@ -86,12 +87,7 @@ const MobileArtistDetails = ({ biography, record, genres = [] }) => {
   const classes = useStyles({ img, expanded })
   const title = record.name
   const [isLightboxOpen, setLightboxOpen] = useState(false)
-  const metaParts = [
-    record.albumCount > 0 && `${record.albumCount} albums`,
-    record.songCount > 0 && `${record.songCount} tracks`,
-    record.playCount > 0 && `${record.playCount} plays`,
-    ...genres.slice(0, 3),
-  ].filter(Boolean)
+  const metaParts = useArtistMetadata(record, genres.slice(0, 3))
 
   return (
     <>

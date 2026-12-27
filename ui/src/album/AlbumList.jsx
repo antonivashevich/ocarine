@@ -220,6 +220,7 @@ const AlbumList = (props) => {
 
   const favourites = config.enableFavourites && albumListType === 'starred'
   const collected = albumListType === 'collected'
+  const followed = albumListType === 'followed'
   const historyView = albumListType === 'recentlyPlayed'
 
   // Workaround to force album columns to appear the first time.
@@ -266,12 +267,15 @@ const AlbumList = (props) => {
         {...props}
         exporter={false}
         bulkActionButtons={false}
+        sort={followed ? { field: 'recently_added', order: 'DESC' } : undefined}
         filter={
-          favourites
-            ? { seed, starred: true }
-            : collected
-              ? { seed, collected: true }
-              : { seed }
+          followed
+            ? { seed, followed: true, missing: false }
+            : favourites
+              ? { seed, starred: true }
+              : collected
+                ? { seed, collected: true }
+                : { seed }
         }
         actions={<AlbumListActions />}
         filters={<AlbumFilter favourites={favourites} />}
@@ -289,6 +293,8 @@ const AlbumList = (props) => {
             <Title subTitle="ocarine.favourites" />
           ) : collected ? (
             <Title subTitle="resources.collection.name" />
+          ) : followed ? (
+            <Title subTitle="ocarine.followedReleases" />
           ) : historyView ? (
             <Title subTitle="ocarine.history" />
           ) : (

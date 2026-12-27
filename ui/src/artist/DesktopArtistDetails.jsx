@@ -1,3 +1,4 @@
+import { useArtistMetadata } from './useArtistMetadata'
 import React, { useState } from 'react'
 import { Typography, Collapse } from '@material-ui/core'
 import { makeStyles } from '@material-ui/core'
@@ -94,12 +95,7 @@ const DesktopArtistDetails = ({
   const classes = useStyles()
   const title = record.name
   const [isLightboxOpen, setLightboxOpen] = useState(false)
-  const statsParts = [
-    record.albumCount > 0 && `${record.albumCount} albums`,
-    record.songCount > 0 && `${record.songCount} tracks`,
-    record.playCount > 0 && `${record.playCount} plays`,
-  ].filter(Boolean)
-  const metaParts = [...statsParts, ...genres.slice(0, 4)]
+  const metaParts = useArtistMetadata(record, genres.slice(0, 4))
 
   return (
     <div className={classes.root}>

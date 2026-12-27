@@ -1,6 +1,8 @@
 # Catalog and listener data
 
-The baseline uses SQLite. Migration `20261223180000_personal_collection.sql` stores a unique user and track pair with cascading references. It does not record why a track was saved.
+SQLite stores each listener’s saved tracks in `personal_collection`. Migration `20261226220000_collection_reasons.sql` preserves prior saves as manual entries in `personal_collection_reason`. Each entry identifies a user, track, reason and source. Manual saves and direct likes use an empty source ID. Album and artist likes use the corresponding catalog ID. The native API updates manual reasons and membership in a single transaction.
+
+Migration `20261227050000_release_follows.sql` stores a unique user and artist pair in `release_follow`. Following an artist shows their accessible album-artist releases in My Library, including future additions. Following and unfollowing leave ratings, likes and saved tracks unchanged.
 
 ## Required invariants
 

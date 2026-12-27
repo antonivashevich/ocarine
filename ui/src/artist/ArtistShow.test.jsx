@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, waitFor } from '@testing-library/react'
+import { render, waitFor, screen, act } from '@testing-library/react'
 import { RecordContextProvider } from 'react-admin'
 import { ThemeProvider, createTheme } from '@material-ui/core/styles'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -11,8 +11,12 @@ vi.mock('../subsonic', () => ({
 }))
 
 // Not under test here: isolate ArtistDetails from the leaf presentational views.
-vi.mock('./DesktopArtistDetails', () => ({ default: () => null }))
-vi.mock('./MobileArtistDetails', () => ({ default: () => null }))
+vi.mock('./DesktopArtistDetails', () => ({
+  default: ({ biography }) => <div>{biography}</div>,
+}))
+vi.mock('./MobileArtistDetails', () => ({
+  default: ({ biography }) => <div>{biography}</div>,
+}))
 
 const mockGetArtistInfo = subsonic.getArtistInfo
 
@@ -40,6 +44,30 @@ describe('ArtistDetails', () => {
   )
 
   const renderDetails = (record) => render(wrap(record))
+
+  it('ignores a late biography after switching artists', async () => {
+    let finish
+    mockGetArtistInfo.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        }),
+    )
+    const { rerender } = renderDetails({ id: 'first' })
+    rerender(wrap({ id: 'second' }))
+    expect(await screen.findByText('fetched')).toBeInTheDocument()
+    await act(async () =>
+      finish({
+        json: {
+          'subsonic-response': {
+            status: 'ok',
+            artistInfo: { biography: 'stale' },
+          },
+        },
+      }),
+    )
+    expect(screen.queryByText('stale')).not.toBeInTheDocument()
+  })
 
   it('re-fetches the artist info when the record object changes', async () => {
     const record = { id: 'ar1', name: 'Artist', biography: 'old' }

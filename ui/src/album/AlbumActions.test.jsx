@@ -1,3 +1,7 @@
+import { playSimilar } from '../common/playbackActions'
+vi.mock('../common/playbackActions', () => ({
+  playSimilar: vi.fn(async () => {}),
+}))
 import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { ThemeProvider, createTheme } from '@material-ui/core/styles'
@@ -6,6 +10,7 @@ import AlbumActions from './AlbumActions'
 
 const { mockConfig, mockPermissions } = vi.hoisted(() => ({
   mockConfig: {
+    enableExternalServices: false,
     enableSharing: false,
     enableDownloads: false,
     losslessFormats: 'FLAC,WAV',
@@ -65,4 +70,20 @@ describe('AlbumActions', () => {
       screen.queryByRole('button', { name: refreshLabel }),
     ).not.toBeInTheDocument()
   })
+})
+
+it('starts radio from the album even with a different opening track', () => {
+  render(
+    <ThemeProvider theme={createTheme()}>
+      <AlbumActions
+        record={{ id: 'album' }}
+        ids={['intro']}
+        data={{ intro: { id: 'intro' } }}
+      />
+    </ThemeProvider>,
+  )
+  fireEvent.click(
+    screen.getByRole('button', { name: 'resources.artist.actions.radio' }),
+  )
+  expect(playSimilar.mock.calls[0][3]).toBe('album')
 })

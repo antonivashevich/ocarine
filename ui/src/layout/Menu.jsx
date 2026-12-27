@@ -93,7 +93,9 @@ const Menu = ({ dense = false }) => {
   const renderResourceMenuItemLink = (resource) => (
     <MenuItemLink
       key={resource.name}
-      to={`/${resource.name}`}
+      to={
+        resource.name === 'playlist' ? '/playlists/mine' : `/${resource.name}`
+      }
       exact={resource.name === 'song'}
       isActive={(match, { pathname }) => {
         if (resource.name === 'collection') {
@@ -110,7 +112,11 @@ const Menu = ({ dense = false }) => {
         )
       }}
       activeClassName={classes.active + ' oc-active'}
-      primaryText={translatedResourceName(resource, translate)}
+      primaryText={
+        resource.name === 'playlist'
+          ? translate('ocarine.myPlaylists')
+          : translatedResourceName(resource, translate)
+      }
       leftIcon={resource.icon || <ViewListIcon />}
       sidebarIsOpen={open}
       dense={dense}
@@ -191,10 +197,14 @@ const Menu = ({ dense = false }) => {
           sidebarIsOpen={open}
           dense={dense}
         />
-        {!config.devSidebarPlaylists &&
-          resources
-            .filter(subItems('playlist'))
-            .map(renderResourceMenuItemLink)}
+        <MenuItemLink
+          to="/album/followed"
+          primaryText={translate('ocarine.followedReleases')}
+          leftIcon={<AlbumIcon />}
+          sidebarIsOpen={open}
+          dense={dense}
+        />
+        {resources.filter(subItems('playlist')).map(renderResourceMenuItemLink)}
       </NavigationGroup>
       <Divider />
       <NavigationGroup open={open} label={translate('ocarine.library')}>

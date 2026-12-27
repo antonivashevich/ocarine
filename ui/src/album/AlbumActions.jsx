@@ -92,12 +92,10 @@ const AlbumActions = ({
   }, [dispatch, record])
 
   const handleRadio = React.useCallback(() => {
-    const firstId = ids?.[0]
-    if (!firstId || !data?.[firstId]) return
-    playSimilar(dataProvider, dispatch, notify, firstId, {
-      seedRecord: data[firstId],
-    }).catch(() => notify('ra.page.error', 'warning'))
-  }, [dataProvider, dispatch, notify, ids, data])
+    playSimilar(dataProvider, dispatch, notify, record.id).catch(() =>
+      notify('ra.page.error', 'warning'),
+    )
+  }, [dataProvider, dispatch, notify, record.id])
 
   return (
     <TopToolbar className={className} {...sanitizeListRestProps(rest)}>
@@ -115,7 +113,7 @@ const AlbumActions = ({
           >
             <ShuffleIcon />
           </AlbumButton>
-          {config.enableExternalServices && ids?.length > 0 && (
+          {ids?.length > 0 && (
             <AlbumButton
               onClick={handleRadio}
               label={translate('resources.artist.actions.radio')}

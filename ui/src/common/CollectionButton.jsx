@@ -1,3 +1,4 @@
+import { manuallySaved, toggleManualSave } from './collection'
 import React, { useState } from 'react'
 import {
   useDataProvider,
@@ -16,16 +17,13 @@ export function CollectionButton({ record, onChange }) {
   if (!record || record.missing) return null
   const songId = record.mediaFileId || record.id
   const saved = !!record.collected
-  const reasons = record.collectionReasons || []
-  const manualOnly =
-    !reasons.length || (reasons.length === 1 && reasons[0] === 'manual')
-  const keptByLike = saved && !reasons.includes('manual') && reasons.length > 0
-  const Icon = saved ? RiCheckboxCircleFill : RiAddCircleLine
+  const manual = manuallySaved(record)
+  const Icon = manual ? RiCheckboxCircleFill : RiAddCircleLine
   const label = t(
-    keptByLike
-      ? 'resources.collection.savedByLike'
+    manual
+      ? 'resources.collection.remove'
       : saved
-        ? 'resources.collection.remove'
+        ? 'resources.collection.saveSeparately'
         : 'resources.collection.add',
   )
 
@@ -33,20 +31,13 @@ export function CollectionButton({ record, onChange }) {
     event.stopPropagation()
     setBusy(true)
     try {
-      const res = await provider.setCollected(songId, !saved)
-      const stillCollected =
-        res?.data?.collected !== undefined ? !!res.data.collected : !saved
-      if (saved && stillCollected && !manualOnly) {
-        notify('resources.collection.retainedByLike', 'info')
-      } else {
-        notify(
-          stillCollected
-            ? 'resources.collection.added'
-            : 'resources.collection.removed',
-          'info',
-        )
-      }
-      if (onChange) onChange(record, stillCollected, res?.data?.reasons)
+      const { collected, reasons } = await toggleManualSave(
+        provider,
+        notify,
+        songId,
+        manual,
+      )
+      if (onChange) onChange(record, collected, reasons)
       else refresh()
     } catch {
       notify('ra.page.error', 'warning')

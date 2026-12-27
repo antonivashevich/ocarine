@@ -19,7 +19,6 @@ type filterFunc = func(field SQL, value any) Sqlizer
 
 func recommendedTracks(ctx context.Context, table SQL) Sqlizer {
 	userID := loggedUser(ctx).ID
-	// Resolve the first non-neutral preference in track, album, artist order.
 	return Expr(`CASE
 		WHEN EXISTS (
 			SELECT 1 FROM annotation a
@@ -65,6 +64,22 @@ func (r *sqlRepository) parseRestFilters(ctx context.Context, options rest.Query
 			continue
 		}
 		f = strings.ToLower(f)
+		if r.tableName == "album" && f == "followed" && v == "true" {
+			filters = append(filters, Expr(`album.id IN (
+				SELECT aa.album_id FROM album_artists aa JOIN release_follow rf ON rf.artist_id = aa.artist_id
+				WHERE rf.user_id = ? AND aa.role = 'albumartist'
+			)`, loggedUser(ctx).ID))
+			continue
+		}
+		if r.tableName == "playlist" && f == "artist_id" {
+			tracks := Select("pt.playlist_id").From("playlist_tracks pt").
+				Join("media_file mf ON mf.id = pt.media_file_id").
+				Where(Eq{"mf.missing": false}).
+				Where(Or{Eq{"mf.artist_id": v}, Eq{"mf.album_artist_id": v},
+					Expr("mf.id IN (SELECT media_file_id FROM media_file_artists WHERE artist_id = ? AND role IN ('artist','albumartist'))", v)})
+			filters = append(filters, Expr("playlist.id IN (?)", r.applyLibraryFilter(ctx, tracks, "mf")))
+			continue
+		}
 		if f == "recommended" && v == "true" {
 			userID := loggedUser(ctx).ID
 			switch r.tableName {
@@ -75,7 +90,6 @@ func (r *sqlRepository) parseRestFilters(ctx context.Context, options rest.Query
 					SELECT item_id FROM annotation WHERE user_id = ? AND item_type = 'artist' AND rating = 1 AND starred = 0
 				)`, userID))
 			case "album":
-				// Resolve the first non-neutral preference in album, album-artist order.
 				filters = append(filters, Expr(`CASE
 					WHEN EXISTS (
 						SELECT 1 FROM annotation a

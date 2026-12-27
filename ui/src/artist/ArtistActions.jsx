@@ -9,9 +9,11 @@ import {
   sanitizeListRestProps,
   useDataProvider,
   useNotify,
+  useRefresh,
   useTranslate,
 } from 'react-admin'
 import ShuffleIcon from '@material-ui/icons/Shuffle'
+import LibraryMusicIcon from '@material-ui/icons/LibraryMusic'
 import PlayArrowIcon from '@material-ui/icons/PlayArrow'
 import ShareIcon from '@material-ui/icons/Share'
 import CloudDownloadOutlinedIcon from '@material-ui/icons/CloudDownloadOutlined'
@@ -73,6 +75,19 @@ const ArtistActions = ({ className, record, ...rest }) => {
   const isMobile = useMediaQuery((theme) => theme.breakpoints.down('xs'))
   const [loadingAction, setLoadingAction] = React.useState(null)
   const isLoading = !!loadingAction
+
+  const refresh = useRefresh()
+  const toggleFollow = async () => {
+    setLoadingAction('follow')
+    try {
+      await dataProvider.setReleaseFollow(record.id, !record.followingReleases)
+      refresh()
+    } catch {
+      notify('ra.page.error', 'warning')
+    } finally {
+      setLoadingAction(null)
+    }
+  }
 
   const albumArtistSize = artistDownloadSize(record)
   const hasAlbumArtistContent = Boolean(albumArtistSize)
@@ -146,6 +161,19 @@ const ArtistActions = ({ className, record, ...rest }) => {
         disabled={isLoading}
         loading={loadingAction === 'shuffle'}
         icon={<ShuffleIcon />}
+      />
+      <LoadingButton
+        onClick={toggleFollow}
+        aria-pressed={!!record.followingReleases}
+        label={translate(
+          record.followingReleases
+            ? 'ocarine.stopFollowing'
+            : 'ocarine.saveReleases',
+        )}
+        className={classes.button}
+        disabled={isLoading}
+        loading={loadingAction === 'follow'}
+        icon={<LibraryMusicIcon />}
       />
       <LoadingButton
         onClick={handleRadio}

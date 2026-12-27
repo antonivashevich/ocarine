@@ -41,8 +41,9 @@ vi.mock('react-admin', async (importOriginal) => {
 })
 
 const playlists = {
+  'pl-3': { id: 'pl-3', name: 'Private', ownerId: 'user-2', public: false },
   'pl-1': { id: 'pl-1', name: 'Mine', ownerId: 'user-1' },
-  'pl-2': { id: 'pl-2', name: 'Theirs', ownerId: 'user-2' },
+  'pl-2': { id: 'pl-2', name: 'Theirs', ownerId: 'user-2', public: true },
 }
 
 const SET_PLAYLIST_DATA = 'TEST/SET_PLAYLIST_DATA'
@@ -114,6 +115,7 @@ describe('<PlaylistsSubMenu />', () => {
     expect(lastQuery().payload.filter).toBeUndefined()
     expect(screen.getByText('Mine')).not.toBeNull()
     expect(screen.getByText('Theirs')).not.toBeNull()
+    expect(screen.queryByText('Private')).toBeNull()
   })
 
   it('adds the starred filter when favourites-only is enabled', () => {

@@ -216,11 +216,7 @@ func (r *mediaFileRepository) selectMediaFile(ctx context.Context, options ...mo
 		LeftJoin("library on media_file.library_id = library.id")
 	sql = r.withAnnotation(ctx, sql, "media_file.id")
 	sql = r.withBookmark(ctx, sql, "media_file.id")
-	if userID := loggedUser(ctx).ID; userID != "" && userID != invalidUserId {
-		sql = sql.
-			Column(Expr("EXISTS (SELECT 1 FROM personal_collection WHERE user_id = ? AND media_file_id = media_file.id) AS collected", userID)).
-			Column(Expr("COALESCE((SELECT GROUP_CONCAT(DISTINCT reason) FROM personal_collection_reason WHERE user_id = ? AND media_file_id = media_file.id), '') AS collection_reasons_csv", userID))
-	}
+	sql = withCollection(ctx, sql, "media_file")
 	return r.applyLibraryFilter(ctx, sql)
 }
 
@@ -640,16 +636,26 @@ func (r *mediaFileRepository) Count(ctx context.Context, options ...rest.QueryOp
 	return r.CountAll(ctx, r.parseRestOptions(ctx, options...))
 }
 
-func collectionReasonForResource(resource, id string) (string, string, error) {
+func withCollection(ctx context.Context, query SelectBuilder, table SQL) SelectBuilder {
+	userID := loggedUser(ctx).ID
+	if userID == "" || userID == invalidUserId {
+		return query
+	}
+	return query.
+		Column(Expr("EXISTS (SELECT 1 FROM personal_collection WHERE user_id = ? AND media_file_id = "+table+".id) AS collected", userID)).
+		Column(Expr("COALESCE((SELECT GROUP_CONCAT(DISTINCT reason) FROM personal_collection_reason WHERE user_id = ? AND media_file_id = "+table+".id), '') AS collection_reasons_csv", userID))
+}
+
+func collectionReasonForResource(resource, id string) (string, string, Sqlizer, error) {
 	switch resource {
 	case "song":
-		return "song_like", "", nil
+		return "song_like", "", Eq{"media_file.id": id}, nil
 	case "album":
-		return "album_like", id, nil
+		return "album_like", id, Eq{"media_file.album_id": id}, nil
 	case "artist":
-		return "artist_like", id, nil
+		return "artist_like", id, Or{Eq{"media_file.artist_id": id}, Eq{"media_file.album_artist_id": id}, mediaFileArtistFilter("", id)}, nil
 	default:
-		return "", "", model.ErrNotFound
+		return "", "", nil, model.ErrNotFound
 	}
 }
 
@@ -671,7 +677,7 @@ func trackArtistIDs(m *model.MediaFile) []string {
 }
 
 func (r *mediaFileRepository) collectForLikedArtists(ctx context.Context, m *model.MediaFile) error {
-	if m == nil || m.ID == "" || m.Missing {
+	if m == nil || m.ID == "" {
 		return nil
 	}
 	artistIDs := trackArtistIDs(m)
@@ -712,7 +718,7 @@ func (r *mediaFileRepository) collectForLikedArtists(ctx context.Context, m *mod
 	return err
 }
 
-func (r *mediaFileRepository) syncCollectionMembership(ctx context.Context, userID string, trackIDs ...string) error {
+func (r *mediaFileRepository) pruneUnreferencedMemberships(ctx context.Context, userID string, trackIDs ...string) error {
 	del := Delete("personal_collection").Where(Eq{"user_id": userID}).Where(Expr(
 		"NOT EXISTS (SELECT 1 FROM personal_collection_reason r WHERE r.user_id = personal_collection.user_id AND r.media_file_id = personal_collection.media_file_id)",
 	))
@@ -743,21 +749,12 @@ func (r *mediaFileRepository) CollectTracks(ctx context.Context, resource, id st
 	if user.ID == invalidUserId || user.ID == "" {
 		return model.ErrNotFound
 	}
-	reason, sourceID, err := collectionReasonForResource(resource, id)
+	reason, sourceID, filter, err := collectionReasonForResource(resource, id)
 	if err != nil {
 		return err
 	}
 	baseFilter := func(q SelectBuilder) SelectBuilder {
-		q = q.Where(Eq{"media_file.missing": false})
-		switch resource {
-		case "song":
-			q = q.Where(Eq{"media_file.id": id})
-		case "album":
-			q = q.Where(Eq{"media_file.album_id": id})
-		case "artist":
-			q = q.Where(Or{Eq{"media_file.artist_id": id}, Eq{"media_file.album_artist_id": id}, mediaFileArtistFilter("", id)})
-		}
-		return r.applyLibraryFilter(ctx, q)
+		return r.applyLibraryFilter(ctx, q.Where(Eq{"media_file.missing": false}).Where(filter))
 	}
 	reasonQuery := baseFilter(r.newSelect(ctx).Column(Expr("?", user.ID)).Columns("media_file.id").
 		Column(Expr("?", reason)).Column(Expr("?", sourceID)))
@@ -777,7 +774,7 @@ func (r *mediaFileRepository) UncollectTracks(ctx context.Context, resource, id 
 	if user.ID == invalidUserId || user.ID == "" {
 		return model.ErrNotFound
 	}
-	reason, sourceID, err := collectionReasonForResource(resource, id)
+	reason, sourceID, _, err := collectionReasonForResource(resource, id)
 	if err != nil {
 		return err
 	}
@@ -794,7 +791,7 @@ func (r *mediaFileRepository) UncollectTracks(ctx context.Context, resource, id 
 	if _, err := r.executeSQL(ctx, del); err != nil {
 		return err
 	}
-	return r.syncCollectionMembership(ctx, user.ID, trackIDs...)
+	return r.pruneUnreferencedMemberships(ctx, user.ID, trackIDs...)
 }
 
 func (r *mediaFileRepository) SetCollected(ctx context.Context, id string, collected bool) (model.CollectionState, error) {
@@ -828,7 +825,7 @@ func (r *mediaFileRepository) SetCollected(ctx context.Context, id string, colle
 		})); err != nil {
 			return model.CollectionState{}, err
 		}
-		if err = r.syncCollectionMembership(ctx, user.ID, id); err != nil {
+		if err = r.pruneUnreferencedMemberships(ctx, user.ID, id); err != nil {
 			return model.CollectionState{}, err
 		}
 	}

@@ -93,3 +93,20 @@ describe('<CollectionButton />', () => {
     )
   })
 })
+
+it('adds an independent save when the artist is already liked', async () => {
+  setCollected.mockResolvedValueOnce({
+    data: { collected: true, reasons: ['manual', 'artist_like'] },
+  })
+  render(
+    <CollectionButton
+      record={{
+        id: 'auto',
+        collected: true,
+        collectionReasons: ['artist_like'],
+      }}
+    />,
+  )
+  fireEvent.click(screen.getByRole('button'))
+  await waitFor(() => expect(setCollected).toHaveBeenCalledWith('auto', true))
+})

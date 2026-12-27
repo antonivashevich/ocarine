@@ -12,6 +12,8 @@ import (
 )
 
 type Artist struct {
+	FollowingReleases bool `structs:"-" json:"followingReleases"`
+
 	Annotations `structs:"-"`
 	ItemImage   `structs:"-"`
 
@@ -86,6 +88,7 @@ type ArtistIndexes []ArtistIndex
 type ArtistCursor iter.Seq2[Artist, error]
 
 type ArtistRepository interface {
+	SetReleaseFollow(ctx context.Context, id string, follow bool) error
 	rest.Repository[Artist]
 	CountAll(ctx context.Context, options ...QueryOptions) (int64, error)
 	Exists(ctx context.Context, id string) (bool, error)

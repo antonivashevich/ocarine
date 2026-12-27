@@ -159,6 +159,47 @@ var _ = Describe("Song Endpoints", func() {
 			Expect(json.Unmarshal(out.Body.Bytes(), &songs)).To(Succeed())
 			return songs
 		}
+		putArtist := func() {
+			GinkgoHelper()
+			Expect(ds.Artist().Put(ctx, &model.Artist{ID: "artist-1", Name: "One"})).To(Succeed())
+			_, err := db.Db().ExecContext(ctx, "INSERT INTO library_artist (artist_id, library_id, stats) VALUES (?, ?, ?)", "artist-1", model.DefaultLibraryID, "{}")
+			Expect(err).NotTo(HaveOccurred())
+		}
+		albums := func(path string) model.Albums {
+			GinkgoHelper()
+			out := call("GET", path)
+			Expect(out.Code).To(Equal(200))
+			var result model.Albums
+			Expect(json.Unmarshal(out.Body.Bytes(), &result)).To(Succeed())
+			return result
+		}
+		It("rolls back manual reasons if membership cannot be written", func() {
+			_, err := db.Db().ExecContext(ctx, "CREATE TRIGGER fail_save BEFORE INSERT ON personal_collection BEGIN SELECT RAISE(ABORT, 'failed save'); END")
+			Expect(err).NotTo(HaveOccurred())
+			DeferCleanup(func(cleanupCtx SpecContext) {
+				_, err := db.Db().ExecContext(cleanupCtx, "DROP TRIGGER IF EXISTS fail_save")
+				Expect(err).NotTo(HaveOccurred())
+			})
+			Expect(call("PUT", "/collection/song-1").Code).To(Equal(500))
+			Expect(list("/song?id=song-1")).To(ConsistOf(HaveField("CollectionReasons", BeEmpty())))
+		})
+		It("follows releases independently of likes and only for the current listener", func() {
+			putArtist()
+			Expect(ds.Album().Put(ctx, &model.Album{ID: "album-1", Name: "One", LibraryID: model.DefaultLibraryID, Participants: model.Participants{model.RoleAlbumArtist: {{ID: "artist-1", Name: "One"}}}})).To(Succeed())
+			Expect(albums("/album?followed=true")).To(BeEmpty())
+			Expect(call("PUT", "/release-follow/artist-1").Code).To(Equal(200))
+			Expect(albums("/album?followed=true")).To(ConsistOf(HaveField("ID", "album-1")))
+			Expect(list("/song?collected=true")).To(BeEmpty())
+			owner := testUser
+			testUser = model.User{ID: "other", UserName: "other", Name: "Other", NewPassword: "password"}
+			putUsers(ctx, ds, &testUser)
+			Expect(albums("/album?followed=true")).To(BeEmpty())
+			testUser = owner
+			Expect(call("DELETE", "/release-follow/artist-1").Code).To(Equal(200))
+			Expect(albums("/album?followed=true")).To(BeEmpty())
+			Expect(ds.User().SetUserLibraries(ctx, testUser.ID, nil)).To(Succeed())
+			Expect(call("PUT", "/release-follow/artist-1").Code).To(Equal(404))
+		})
 		It("collects liked songs and only filters disliked songs from the current user's recommendations", func() {
 			Expect(call("PUT", "/preference/song/song-1/like").Code).To(Equal(200))
 			Expect(list("/song?collected=true")).To(ConsistOf(And(HaveField("ID", "song-1"), HaveField("Starred", true), HaveField("Rating", 5))))
@@ -193,9 +234,7 @@ var _ = Describe("Song Endpoints", func() {
 			Expect(list("/song?recommended=true")).To(HaveLen(2))
 		})
 		It("saves an artist and excludes their tracks until their rating changes", func() {
-			Expect(ds.Artist().Put(ctx, &model.Artist{ID: "artist-1", Name: "One"})).To(Succeed())
-			_, err := db.Db().ExecContext(ctx, "INSERT INTO library_artist (artist_id, library_id, stats) VALUES (?, ?, ?)", "artist-1", model.DefaultLibraryID, "{}")
-			Expect(err).NotTo(HaveOccurred())
+			putArtist()
 			Expect(call("PUT", "/preference/artist/artist-1/like").Code).To(Equal(200))
 			Expect(list("/song?collected=true")).To(ConsistOf(HaveField("ID", "song-1")))
 			Expect(call("GET", "/artist?starred=true").Body.String()).To(ContainSubstring("artist-1"))
@@ -248,9 +287,7 @@ var _ = Describe("Song Endpoints", func() {
 		})
 		It("tracks independent retention reasons and removes membership only after the last reason is gone", func() {
 			Expect(ds.Album().Put(ctx, &model.Album{ID: "album-1", Name: "Test", LibraryID: model.DefaultLibraryID})).To(Succeed())
-			Expect(ds.Artist().Put(ctx, &model.Artist{ID: "artist-1", Name: "One"})).To(Succeed())
-			_, err := db.Db().ExecContext(ctx, "INSERT INTO library_artist (artist_id, library_id, stats) VALUES (?, ?, ?)", "artist-1", model.DefaultLibraryID, "{}")
-			Expect(err).NotTo(HaveOccurred())
+			putArtist()
 
 			Expect(call("PUT", "/collection/song-1").Code).To(Equal(200))
 			Expect(call("PUT", "/preference/song/song-1/like").Code).To(Equal(200))
@@ -261,14 +298,12 @@ var _ = Describe("Song Endpoints", func() {
 				HaveField("CollectionReasons", ConsistOf("album_like", "artist_like", "manual", "song_like")),
 			)))
 
-			// Unliking song removes only song_like
 			Expect(call("PUT", "/preference/song/song-1/neutral").Code).To(Equal(200))
 			Expect(list("/song?collected=true")).To(ConsistOf(And(
 				HaveField("ID", "song-1"),
 				HaveField("CollectionReasons", ConsistOf("album_like", "artist_like", "manual")),
 			)))
 
-			// Removing manual save keeps membership while album_like/artist_like remain
 			del := call("DELETE", "/collection/song-1")
 			Expect(del.Code).To(Equal(200))
 			var state model.CollectionState
@@ -276,24 +311,25 @@ var _ = Describe("Song Endpoints", func() {
 			Expect(state.Collected).To(BeTrue())
 			Expect(state.Manual).To(BeFalse())
 
-			// Unliking album leaves artist_like
 			Expect(call("PUT", "/preference/album/album-1/neutral").Code).To(Equal(200))
 			Expect(list("/song?collected=true")).To(ConsistOf(And(
 				HaveField("ID", "song-1"),
 				HaveField("CollectionReasons", ConsistOf("artist_like")),
 			)))
 
-			// Unliking artist removes the final reason and clears membership
 			Expect(call("PUT", "/preference/artist/artist-1/neutral").Code).To(Equal(200))
 			Expect(list("/song?collected=true")).To(BeEmpty())
 		})
 		It("auto-collects future tracks for liked artists within accessible libraries without starring tracks", func() {
-			Expect(ds.Artist().Put(ctx, &model.Artist{ID: "artist-1", Name: "One"})).To(Succeed())
-			_, err := db.Db().ExecContext(ctx, "INSERT INTO library_artist (artist_id, library_id, stats) VALUES (?, ?, ?)", "artist-1", model.DefaultLibraryID, "{}")
-			Expect(err).NotTo(HaveOccurred())
+			putArtist()
 			other := model.User{ID: "other", UserName: "other", Name: "Other", NewPassword: "password"}
 			putUsers(ctx, ds, &other)
 
+			owner := testUser
+			testUser = other
+			Expect(call("PUT", "/preference/artist/artist-1/like").Code).To(Equal(200))
+			Expect(ds.User().SetUserLibraries(ctx, other.ID, nil)).To(Succeed())
+			testUser = owner
 			Expect(call("PUT", "/preference/artist/artist-1/like").Code).To(Equal(200))
 			Expect(ds.MediaFile().Put(ctx, &model.MediaFile{
 				ID:        "song-3",
@@ -309,16 +345,13 @@ var _ = Describe("Song Endpoints", func() {
 				And(HaveField("ID", "song-3"), HaveField("Starred", false), HaveField("CollectionReasons", ConsistOf("artist_like"))),
 			))
 
-			// Users who did not like artist-1 do not receive the track
-			owner := testUser
+			Expect(ds.User().SetUserLibraries(ctx, other.ID, []int{model.DefaultLibraryID})).To(Succeed())
 			testUser = other
-			Expect(list("/song?collected=true")).To(BeEmpty())
+			Expect(list("/song?collected=true")).To(ConsistOf(HaveField("ID", "song-1")))
 			testUser = owner
 		})
 		It("resolves preference precedence in track, album, artist order and keeps search available", func() {
-			Expect(ds.Artist().Put(ctx, &model.Artist{ID: "artist-1", Name: "One"})).To(Succeed())
-			_, err := db.Db().ExecContext(ctx, "INSERT INTO library_artist (artist_id, library_id, stats) VALUES (?, ?, ?)", "artist-1", model.DefaultLibraryID, "{}")
-			Expect(err).NotTo(HaveOccurred())
+			putArtist()
 			Expect(ds.Album().Put(ctx, &model.Album{
 				ID:            "album-1",
 				Name:          "Album One",
@@ -335,29 +368,25 @@ var _ = Describe("Song Endpoints", func() {
 				Path:      "/music/song3.mp3",
 			})).To(Succeed())
 
-			// Dislike artist -> hides neutral album and neutral tracks, but search still finds them
 			Expect(call("PUT", "/preference/artist/artist-1/dislike").Code).To(Equal(200))
 			Expect(list("/song?recommended=true")).To(ConsistOf(HaveField("ID", "song-2")))
-			Expect(call("GET", "/album?recommended=true").Body.String()).NotTo(ContainSubstring("album-1"))
+			Expect(albums("/album?recommended=true")).To(BeEmpty())
 			Expect(list("/song?title=Test")).To(ContainElement(HaveField("ID", "song-1")))
 
-			// Like album -> overrides artist dislike for album and its neutral tracks
 			Expect(call("PUT", "/preference/album/album-1/like").Code).To(Equal(200))
-			Expect(call("GET", "/album?recommended=true").Body.String()).To(ContainSubstring("album-1"))
+			Expect(albums("/album?recommended=true")).To(ConsistOf(HaveField("ID", "album-1")))
 			Expect(list("/song?recommended=true")).To(ConsistOf(
 				HaveField("ID", "song-1"),
 				HaveField("ID", "song-2"),
 				HaveField("ID", "song-3"),
 			))
 
-			// Dislike song-1 -> track dislike overrides album like while song-3 remains visible
 			Expect(call("PUT", "/preference/song/song-1/dislike").Code).To(Equal(200))
 			Expect(list("/song?recommended=true")).To(ConsistOf(
 				HaveField("ID", "song-2"),
 				HaveField("ID", "song-3"),
 			))
 
-			// Reset album to neutral (artist still disliked) and directly like song-1 -> track like overrides artist dislike
 			Expect(call("PUT", "/preference/album/album-1/neutral").Code).To(Equal(200))
 			Expect(call("PUT", "/preference/song/song-1/like").Code).To(Equal(200))
 			Expect(list("/song?recommended=true")).To(ConsistOf(
@@ -367,9 +396,7 @@ var _ = Describe("Song Endpoints", func() {
 		})
 		It("filters collected albums and artists", func() {
 			Expect(ds.Album().Put(ctx, &model.Album{ID: "album-1", Name: "Album One", LibraryID: model.DefaultLibraryID})).To(Succeed())
-			Expect(ds.Artist().Put(ctx, &model.Artist{ID: "artist-1", Name: "One"})).To(Succeed())
-			_, err := db.Db().ExecContext(ctx, "INSERT INTO library_artist (artist_id, library_id, stats) VALUES (?, ?, ?)", "artist-1", model.DefaultLibraryID, "{}")
-			Expect(err).NotTo(HaveOccurred())
+			putArtist()
 
 			Expect(call("PUT", "/collection/song-1").Code).To(Equal(200))
 			Expect(call("GET", "/album?collected=true").Body.String()).To(ContainSubstring("album-1"))

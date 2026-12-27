@@ -1,88 +1,13 @@
 import React, { useEffect, useState } from 'react'
 import { useAuthenticated, useTranslate, useVersion } from 'react-admin'
 import { useDispatch, useSelector } from 'react-redux'
-import { Link } from 'react-router-dom'
-import {
-  RiVoiceprintLine,
-  RiPlayFill,
-  RiShuffleLine,
-  RiPlayListAddLine,
-} from 'react-icons/ri'
-import { addTracks, shuffleTracks } from '../actions'
-import { CollectionButton } from '../common/CollectionButton'
-import { PlayButton } from '../common/PlayButton'
+import Shelf from './Shelf'
+import { RiVoiceprintLine, RiPlayFill, RiShuffleLine } from 'react-icons/ri'
+import { shuffleTracks } from '../actions'
 import HomeSections from './HomeSections'
 import { PulseSphere } from './PulseSphere'
-import subsonic from '../subsonic'
 import { list, play, dailyMix } from './music'
 
-const art = (s) => subsonic.getCoverArtUrl(s, 300)
-function Shelf({ title, items, type, to, onCollectionChange }) {
-  const current = useSelector((s) => s.player.current)
-  const t = useTranslate()
-  const dispatch = useDispatch()
-  if (!items.length) return null
-  return (
-    <section>
-      <h2>
-        {t('ocarine.' + title)}
-        {to && <Link to={to}>{t('ocarine.more')}</Link>}
-      </h2>
-      <div className={'oc-row ' + type}>
-        {items.map((s) =>
-          type === 'song' ? (
-            <div
-              key={s.id}
-              className="oc-pick"
-              data-current={current?.trackId === s.id}
-              data-playing={current?.trackId === s.id && !current.paused}
-            >
-              <button onClick={() => dispatch(play(items, s.id))}>
-                <span className="oc-thumb">
-                  <img alt="" src={art(s)} />
-                  <RiPlayFill aria-hidden="true" />
-                  <i aria-hidden="true" />
-                </span>
-                <span>
-                  <b>{s.title}</b>
-                  <small>{s.artist}</small>
-                </span>
-              </button>
-              <CollectionButton record={s} onChange={onCollectionChange} />
-              <button
-                aria-label={t('ocarine.add')}
-                title={t('ocarine.add')}
-                onClick={() => dispatch(addTracks({ [s.id]: s }))}
-              >
-                <RiPlayListAddLine />
-              </button>
-            </div>
-          ) : (
-            <div className="oc-card" key={s.id}>
-              <Link to={'/' + type + '/' + s.id + '/show'}>
-                <img loading="lazy" alt="" src={art(s)} />
-                <b title={s.name}>{s.name}</b>
-                <small>
-                  {type === 'artist'
-                    ? s.songCount != null &&
-                      t('ocarine.trackCount', { smart_count: s.songCount })
-                    : [s.year, s.albumArtist || s.artist]
-                        .filter(Boolean)
-                        .join(' · ')}
-                </small>
-              </Link>
-              <PlayButton
-                record={s}
-                artist={type === 'artist'}
-                className="oc-album-play"
-              />
-            </div>
-          ),
-        )}
-      </div>
-    </section>
-  )
-}
 export default function Home() {
   useAuthenticated()
   const t = useTranslate(),
@@ -134,10 +59,10 @@ export default function Home() {
         <button onClick={() => retry(attempt + 1)}>{t('ocarine.retry')}</button>
       </div>
     )
-  const updateCollection = (track, collected) => {
+  const updateCollection = (track, collected, collectionReasons) => {
     setData((prev) => {
       if (!prev?.saved) return prev
-      const updated = { ...track, collected }
+      const updated = { ...track, collected, collectionReasons }
       const others = prev.saved.filter((song) => song.id !== track.id)
       const replace = (song) => (song.id === track.id ? updated : song)
       return {
