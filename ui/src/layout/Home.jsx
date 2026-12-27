@@ -108,7 +108,7 @@ export default function Home() {
         onCollectionChange={updateCollection}
         title={history.length ? 'quick' : 'picks'}
         items={(history.length ? history : mix).slice(0, 6)}
-        to={history.length ? '/album/recentlyPlayed' : '/song'}
+        to={history.length ? '/song/history' : '/song'}
       />
     ),
     new: (

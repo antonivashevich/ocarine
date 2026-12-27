@@ -7,7 +7,6 @@ import PropTypes from 'prop-types'
 import { Field, Form } from 'react-final-form'
 import { useDispatch } from 'react-redux'
 import { useHistory } from 'react-router-dom'
-import Link from '@material-ui/core/Link'
 import { ThemeProvider } from '@material-ui/core/styles'
 import {
   createMuiTheme,
@@ -24,13 +23,13 @@ import useCurrentTheme from '../themes/useCurrentTheme'
 import config from '../config'
 import { baseUrl } from '../utils/urls'
 import { clearQueue } from '../actions'
-import { INSIGHTS_DOC_URL } from '../consts.js'
 
 const renderInput = ({
   meta: { touched, error } = {},
   input: { ...inputProps },
   label,
-  type = 'text',
+  type,
+  autoComplete,
   disabled,
   autoFocus,
   spellCheck,
@@ -41,7 +40,8 @@ const renderInput = ({
       {label}
       <input
         {...inputProps}
-        type={type}
+        type={type || inputProps.type || 'text'}
+        autoComplete={autoComplete}
         disabled={disabled}
         autoFocus={autoFocus}
         spellCheck={spellCheck}
@@ -414,61 +414,6 @@ const FormLogin = ({ loading, handleSubmit, authError, onClearError }) => {
   )
 }
 
-const InsightsNotice = ({ url }) => {
-  const translate = useTranslate()
-
-  const anchorRegex = /\[(.+?)]/g
-  const originalMsg = translate('ra.auth.insightsCollectionNote')
-
-  // Split the entire message on newlines
-  const lines = originalMsg.split('\n')
-
-  const renderedLines = lines.map((line, lineIndex) => {
-    const segments = []
-    let lastIndex = 0
-    let match
-
-    // Find bracketed text in each line
-    while ((match = anchorRegex.exec(line)) !== null) {
-      // match.index is where "[something]" starts
-      // match[1] is the text inside the brackets
-      const bracketText = match[1]
-
-      // Push the text before the bracket
-      segments.push(line.slice(lastIndex, match.index))
-
-      // Push the <Link> component
-      segments.push(
-        <Link
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          key={`${lineIndex}-${match.index}`}
-          className="oc-auth-link"
-        >
-          {bracketText}
-        </Link>,
-      )
-
-      // Update lastIndex to the character right after the bracketed text
-      lastIndex = match.index + match[0].length
-    }
-
-    // Push the remaining text after the last bracket
-    segments.push(line.slice(lastIndex))
-
-    // Return this line’s parts, plus a <br/> if not the last line
-    return (
-      <React.Fragment key={lineIndex}>
-        {segments}
-        {lineIndex < lines.length - 1 && <br />}
-      </React.Fragment>
-    )
-  })
-
-  return <div className="oc-auth-notice">{renderedLines}</div>
-}
-
 const FormSignUp = ({ loading, handleSubmit, validate }) => {
   const translate = useTranslate()
 
@@ -484,6 +429,7 @@ const FormSignUp = ({ loading, handleSubmit, validate }) => {
               <Field
                 autoFocus
                 name="username"
+                autoComplete="username"
                 component={renderInput}
                 label={translate('ra.auth.username')}
                 disabled={loading}
@@ -491,16 +437,18 @@ const FormSignUp = ({ loading, handleSubmit, validate }) => {
               />
               <Field
                 name="password"
+                type="password"
+                autoComplete="new-password"
                 component={renderInput}
                 label={translate('ra.auth.password')}
-                type="password"
                 disabled={loading}
               />
               <Field
                 name="confirmPassword"
+                type="password"
+                autoComplete="new-password"
                 component={renderInput}
                 label={translate('ra.auth.confirmPassword')}
-                type="password"
                 disabled={loading}
               />
               <button type="submit" disabled={loading}>
@@ -520,7 +468,6 @@ const FormSignUp = ({ loading, handleSubmit, validate }) => {
                   translate('ra.auth.buttonCreateAdmin')
                 )}
               </button>
-              <InsightsNotice url={INSIGHTS_DOC_URL} />
             </form>
           )}
         />

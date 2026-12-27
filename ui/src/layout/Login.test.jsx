@@ -198,4 +198,23 @@ describe('<Login />', () => {
     expect(mocks.replace).not.toHaveBeenCalled()
     expect(mocks.push).not.toHaveBeenCalled()
   })
+
+  it('masks password fields and omits upstream telemetry copy on first-time setup', () => {
+    mocks.checkAuth.mockRejectedValue()
+    config.firstTime = true
+    try {
+      renderLogin()
+      expect(screen.getByLabelText('ra.auth.password')).toHaveAttribute(
+        'type',
+        'password',
+      )
+      expect(screen.getByLabelText('ra.auth.confirmPassword')).toHaveAttribute(
+        'type',
+        'password',
+      )
+      expect(screen.queryByText(/insightsCollectionNote/)).toBeNull()
+    } finally {
+      config.firstTime = false
+    }
+  })
 })
