@@ -1,5 +1,6 @@
 import { useArtistMetadata } from './useArtistMetadata'
 import React, { useState } from 'react'
+import { useTranslate } from 'react-admin'
 import { Typography, Collapse } from '@material-ui/core'
 import { makeStyles } from '@material-ui/core/styles'
 import Card from '@material-ui/core/Card'
@@ -91,6 +92,7 @@ const useStyles = makeStyles(
 const MobileArtistDetails = ({ biography, record, genres = [] }) => {
   const img = subsonic.getCoverArtUrl(record, 800)
   const [expanded, setExpanded] = useState(false)
+  const translate = useTranslate()
   const classes = useStyles({ img, expanded })
   const title = record.name
   const [isLightboxOpen, setLightboxOpen] = useState(false)
@@ -143,15 +145,20 @@ const MobileArtistDetails = ({ biography, record, genres = [] }) => {
       {biography && (
         <div className={classes.biography}>
           <Collapse collapsedHeight={'1.5em'} in={expanded} timeout={'auto'}>
-            <Typography
-              variant={'body1'}
-              onClick={() => setExpanded(!expanded)}
-            >
+            <Typography variant={'body1'}>
               <span>
                 <SafeHTML>{biography}</SafeHTML>
               </span>
             </Typography>
           </Collapse>
+          <button
+            type="button"
+            className="oc-expand-btn"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {translate(expanded ? 'ocarine.showLess' : 'ocarine.showMore')}
+          </button>
         </div>
       )}
       {isLightboxOpen && (

@@ -343,21 +343,28 @@ const AlbumDetails = (props) => {
               </Typography>
             )}
             {isDesktop && notes && (
-              <Collapse
-                collapsedHeight={'2.75em'}
-                in={expanded}
-                timeout={'auto'}
-                className={classes.notes}
-              >
-                <Typography
-                  variant={'body1'}
+              <>
+                <Collapse
+                  collapsedHeight={'2.75em'}
+                  in={expanded}
+                  timeout={'auto'}
+                  className={classes.notes}
+                >
+                  <Typography variant={'body1'}>
+                    <span>
+                      <SafeHTML>{notes}</SafeHTML>
+                    </span>
+                  </Typography>
+                </Collapse>
+                <button
+                  type="button"
+                  className="oc-expand-btn"
+                  aria-expanded={expanded}
                   onClick={() => setExpanded(!expanded)}
                 >
-                  <span>
-                    <SafeHTML>{notes}</SafeHTML>
-                  </span>
-                </Typography>
-              </Collapse>
+                  {translate(expanded ? 'ocarine.showLess' : 'ocarine.showMore')}
+                </button>
+              </>
             )}
             {isDesktop && record['comment'] && (
               <CollapsibleComment record={record} />
@@ -371,15 +378,20 @@ const AlbumDetails = (props) => {
       {!isDesktop && notes && (
         <div className={classes.notes}>
           <Collapse collapsedHeight={'1.5em'} in={expanded} timeout={'auto'}>
-            <Typography
-              variant={'body1'}
-              onClick={() => setExpanded(!expanded)}
-            >
+            <Typography variant={'body1'}>
               <span>
                 <SafeHTML>{notes}</SafeHTML>
               </span>
             </Typography>
           </Collapse>
+          <button
+            type="button"
+            className="oc-expand-btn"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {translate(expanded ? 'ocarine.showLess' : 'ocarine.showMore')}
+          </button>
         </div>
       )}
       {isLightboxOpen && (

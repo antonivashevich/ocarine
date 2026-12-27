@@ -1308,3 +1308,29 @@ tr:is(:hover, :focus-within) .oc-track-title > button:enabled svg {
   flex: none;
   gap: 2px;
 }
+.oc-expand-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--oc-lavender);
+  font: 600 13px system-ui, sans-serif;
+  cursor: pointer;
+}
+.oc-expand-btn:hover {
+  text-decoration: underline;
+}
+.oc-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

@@ -1,5 +1,6 @@
 import { useArtistMetadata } from './useArtistMetadata'
 import React, { useState } from 'react'
+import { useTranslate } from 'react-admin'
 import { Typography, Collapse } from '@material-ui/core'
 import { makeStyles } from '@material-ui/core'
 import Card from '@material-ui/core/Card'
@@ -99,6 +100,7 @@ const DesktopArtistDetails = ({
   genres = [],
 }) => {
   const [expanded, setExpanded] = useState(false)
+  const translate = useTranslate()
   const classes = useStyles()
   const title = record.name
   const [isLightboxOpen, setLightboxOpen] = useState(false)
@@ -143,21 +145,28 @@ const DesktopArtistDetails = ({
               </Typography>
             )}
             {biography && (
-              <Collapse
-                collapsedHeight={'4.5em'}
-                in={expanded}
-                timeout={'auto'}
-                className={classes.biography}
-              >
-                <Typography
-                  variant={'body1'}
+              <>
+                <Collapse
+                  collapsedHeight={'4.5em'}
+                  in={expanded}
+                  timeout={'auto'}
+                  className={classes.biography}
+                >
+                  <Typography variant={'body1'}>
+                    <span>
+                      <SafeHTML>{biography}</SafeHTML>
+                    </span>
+                  </Typography>
+                </Collapse>
+                <button
+                  type="button"
+                  className="oc-expand-btn"
+                  aria-expanded={expanded}
                   onClick={() => setExpanded(!expanded)}
                 >
-                  <span>
-                    <SafeHTML>{biography}</SafeHTML>
-                  </span>
-                </Typography>
-              </Collapse>
+                  {translate(expanded ? 'ocarine.showLess' : 'ocarine.showMore')}
+                </button>
+              </>
             )}
           </CardContent>
           <Typography component={'div'} className={classes.button}>

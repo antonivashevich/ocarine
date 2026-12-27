@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react'
 import { useDispatch } from 'react-redux'
-import { useTranslate } from 'react-admin'
+import { Link, useTranslate } from 'react-admin'
 import {
   RiSaveLine,
   RiArrowDownSLine,
@@ -363,15 +363,13 @@ export default function Dock({
                 </div>
               ) : (
                 <span>
-                  <a
-                    href={
-                      song?.albumId
-                        ? '#/album/' + song.albumId + '/show'
-                        : undefined
-                    }
-                  >
-                    {track.name}
-                  </a>
+                  {song?.albumId ? (
+                    <Link to={'/album/' + song.albumId + '/show'}>
+                      {track.name}
+                    </Link>
+                  ) : (
+                    <span>{track.name}</span>
+                  )}
                   <small>{artist}</small>
                 </span>
               )}

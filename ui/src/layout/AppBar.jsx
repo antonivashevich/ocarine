@@ -9,6 +9,7 @@ import {
 } from 'react-admin'
 import {
   MdInfo,
+  MdKeyboard,
   MdPerson,
   MdPhonelink,
   MdSupervisorAccount,
@@ -150,6 +151,18 @@ const CustomUserMenu = ({ onClick, ...rest }) => {
           .filter(settingsResources)
           .map((r) => renderSettingsMenuItemLink(r))}
         <Divider />
+        <MenuItem
+          className={classes.root}
+          onClick={() => {
+            onClick && onClick()
+            window.dispatchEvent(new Event('ocarine:open-help'))
+          }}
+        >
+          <ListItemIcon className={classes.icon}>
+            <MdKeyboard size={24} aria-hidden="true" />
+          </ListItemIcon>
+          {translate('ocarine.keyboardShortcuts')}
+        </MenuItem>
         <DialogMenuItem
           label={translate('menu.about')}
           icon={MdInfo}

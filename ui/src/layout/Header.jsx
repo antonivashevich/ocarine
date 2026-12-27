@@ -47,8 +47,8 @@ export default function Header() {
     const shortcut = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        input.current.focus()
-        input.current.select()
+        input.current?.focus()
+        input.current?.select()
         show(true)
       }
     }
@@ -86,7 +86,7 @@ export default function Header() {
   }
   function close() {
     show(false)
-    input.current.blur()
+    input.current?.blur()
   }
   function openFullSearch() {
     if (!q) return
@@ -144,7 +144,7 @@ export default function Header() {
         <RiSearchLine />
         <input
           role="combobox"
-          aria-controls="oc-results"
+          aria-controls={open ? 'oc-results' : undefined}
           aria-expanded={open}
           aria-activedescendant={
             open && rows?.length ? 'oc-option-' + index : undefined
@@ -222,15 +222,25 @@ export default function Header() {
                           <small>{r.item.artist || r.item.albumArtist}</small>
                         </span>
                         {r.item.starred ? (
-                          <RiHeartFill
-                            aria-hidden="true"
-                            style={{ color: 'var(--oc-lavender)' }}
-                          />
+                          <>
+                            <RiHeartFill
+                              aria-hidden="true"
+                              style={{ color: 'var(--oc-lavender)' }}
+                            />
+                            <span className="oc-sr-only">
+                              {t('ocarine.like')}
+                            </span>
+                          </>
                         ) : r.item.rating === 1 ? (
-                          <TbHeartBrokenFilled
-                            aria-hidden="true"
-                            style={{ color: 'var(--oc-dislike)' }}
-                          />
+                          <>
+                            <TbHeartBrokenFilled
+                              aria-hidden="true"
+                              style={{ color: 'var(--oc-dislike)' }}
+                            />
+                            <span className="oc-sr-only">
+                              {t('ocarine.dislike')}
+                            </span>
+                          </>
                         ) : null}
                         {r.type === 'song' && <RiPlayFill />}
                       </>

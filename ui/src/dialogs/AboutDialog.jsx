@@ -200,7 +200,7 @@ const AboutTabContent = ({
               target="_blank"
               rel="noopener noreferrer"
             >
-              <IconButton size={'small'}>
+              <IconButton size={'small'} aria-label="GitHub Sponsors">
                 <FavoriteBorderIcon fontSize={'small'} />
               </IconButton>
             </Link>
@@ -248,7 +248,7 @@ const ConfigTabContent = ({ configData }) => {
 
   const handleDownloadToml = () => {
     const tomlContent = configToToml(configData, translate)
-    const tomlFile = new File([tomlContent], 'navidrome.toml', {
+    const tomlFile = new File([tomlContent], 'ocarine.toml', {
       type: 'text/plain',
     })
 

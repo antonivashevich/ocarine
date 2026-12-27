@@ -359,11 +359,7 @@ export default function PulseControls({ artists, genres, empty }) {
             />
           ) : (
             <>
-              <p className="oc-pulse-hint">
-                {t(
-                  panel === 'welcome' ? 'pulse.hint' : scheduleHint(draft.mode),
-                )}
-              </p>
+              <p className="oc-pulse-hint">{t(scheduleHint(draft.mode))}</p>
               <Settings
                 draft={draft}
                 artists={artists}
@@ -375,11 +371,6 @@ export default function PulseControls({ artists, genres, empty }) {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => show('')}>{t('ocarine.close')}</Button>
-          {panel === 'welcome' && (
-            <Button disabled={busy} onClick={() => save(defaults)}>
-              {t('pulse.skip')}
-            </Button>
-          )}
           {panel !== 'history' && (
             <Button
               disabled={busy}

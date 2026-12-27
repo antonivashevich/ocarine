@@ -122,6 +122,9 @@
     "bitDepth": "%{depth}-bit",
     "history": "History",
     "seeAllResults": "See all results",
+    "showMore": "Show more",
+    "showLess": "Show less",
+    "keyboardShortcuts": "Keyboard shortcuts",
     "topTracks": "Top tracks",
     "similarArtists": "Similar artists",
     "relatedAlbums": "More by this artist",
@@ -791,7 +794,7 @@
     "metadataRefreshStarted": "Refreshing metadata in the background",
     "note": "NOTE",
     "transcodingDisabled": "Changing the transcoding configuration through the web interface is disabled for security reasons. If you would like to change (edit or add) transcoding options, restart the server with the %{config} configuration option.",
-    "transcodingEnabled": "Navidrome is currently running with %{config}, making it possible to run system commands from the transcoding settings using the web interface. We recommend to disable it for security reasons and only enable it when configuring Transcoding options.",
+    "transcodingEnabled": "Ocarine is currently running with %{config}, making it possible to run system commands from the transcoding settings using the web interface. We recommend to disable it for security reasons and only enable it when configuring Transcoding options.",
     "songsAddedToPlaylist": "Added 1 song to playlist |||| Added %{smart_count} songs to playlist",
     "noSimilarSongsFound": "No similar songs found",
     "startingInstantMix": "Loading Instant Mix...",
@@ -960,6 +963,8 @@
       "current_song": "Go to Current Song",
       "vol_up": "Volume Up",
       "vol_down": "Volume Down",
+      "quick_search": "Quick Search",
+      "close_overlay": "Close Panel or Dialog",
       "toggle_love": "Add this track to favourites"
     }
   }

@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import ReactDOM from 'react-dom'
 import { Chip, Dialog } from '@material-ui/core'
 import { getApplicationKeyMap, GlobalHotKeys } from 'react-hotkeys'
@@ -14,9 +14,18 @@ import { keyMap } from '../hotkeys'
 import { DialogTitle } from './DialogTitle'
 import { DialogContent } from './DialogContent'
 
+export const OPEN_HELP_EVENT = 'ocarine:open-help'
+
 const HelpTable = (props) => {
   const keyMap = getApplicationKeyMap()
   const translate = useTranslate()
+  const extraShortcuts = [
+    {
+      name: 'quick_search',
+      sequence: /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl+K',
+    },
+    { name: 'close_overlay', sequence: 'Esc' },
+  ]
   return ReactDOM.createPortal(
     <Dialog {...props}>
       <DialogTitle onClose={props.onClose}>
@@ -49,6 +58,20 @@ const HelpTable = (props) => {
                   </TableRow>
                 )
               })}
+              {extraShortcuts.map(({ name, sequence }) => (
+                <TableRow key={name}>
+                  <TableCell align="right" component="th" scope="row">
+                    {translate(`help.hotkeys.${name}`, { _: humanize(name) })}
+                  </TableCell>
+                  <TableCell align="left">
+                    <Chip
+                      label={<kbd>{sequence}</kbd>}
+                      size="small"
+                      variant={'outlined'}
+                    />
+                  </TableCell>
+                </TableRow>
+              ))}
             </TableBody>
           </Table>
         </TableContainer>
@@ -58,12 +81,18 @@ const HelpTable = (props) => {
   )
 }
 
-export const HelpDialog = (props) => {
+export const HelpDialog = () => {
   const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    const show = () => setOpen(true)
+    window.addEventListener(OPEN_HELP_EVENT, show)
+    return () => window.removeEventListener(OPEN_HELP_EVENT, show)
+  }, [])
 
   const handleClickClose = (e) => {
     setOpen(false)
-    e.stopPropagation()
+    e?.stopPropagation?.()
   }
 
   const handlers = {
