@@ -9,7 +9,7 @@ import {
   RiArrowUpLine,
   RiArrowDownLine,
   RiCloseLine,
-  RiEqualizerLine,
+  RiLayoutGridLine,
 } from 'react-icons/ri'
 import { useTranslate } from 'react-admin'
 
@@ -56,8 +56,12 @@ export default function HomeSections({ user, shelves, children }) {
         <strong>
           {t('ocarine.welcome', { name: localStorage.getItem('name') || user })}
         </strong>
-        <button title={t('ocarine.customize')} onClick={() => edit(true)}>
-          <RiEqualizerLine size={17} />
+        <button
+          title={t('ocarine.customize')}
+          aria-label={t('ocarine.customize')}
+          onClick={() => edit(true)}
+        >
+          <RiLayoutGridLine size={17} aria-hidden="true" />
           {t('ocarine.customize')}
         </button>
       </div>

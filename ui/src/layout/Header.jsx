@@ -6,15 +6,28 @@ import {
   RiSearchLine,
   RiCloseLine,
   RiPlayFill,
-  RiSoundModuleFill,
+  RiPlayListAddLine,
   RiHeartFill,
 } from 'react-icons/ri'
 import { TbHeartBrokenFilled } from 'react-icons/tb'
 import useMediaQuery from '@material-ui/core/useMediaQuery'
+import OcarineMark from '../common/OcarineMark'
 import config from '../config'
 import subsonic from '../subsonic'
+import { addTracks } from '../actions'
 import { play } from './music'
 import { search } from './search'
+
+function readRecentSearches(key) {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(key) || '[]')
+    return Array.isArray(parsed)
+      ? parsed.filter((item) => typeof item === 'string')
+      : []
+  } catch {
+    return []
+  }
+}
 
 export default function Header() {
   const t = useTranslate(),
@@ -24,9 +37,7 @@ export default function Header() {
   const libraries = useSelector((s) => s.library.selectedLibraries)
   const input = useRef()
   const storage = 'ocarine.search.' + localStorage.getItem('username')
-  const [recent, setRecent] = useState(() =>
-    JSON.parse(localStorage.getItem(storage) || '[]'),
-  )
+  const [recent, setRecent] = useState(() => readRecentSearches(storage))
   const [value, setValue] = useState('')
   const [open, show] = useState(false)
   const [results, setResults] = useState(null)
@@ -67,7 +78,11 @@ export default function Header() {
   }, [q, libraries, open])
   function save(items) {
     setRecent(items)
-    localStorage.setItem(storage, JSON.stringify(items))
+    try {
+      localStorage.setItem(storage, JSON.stringify(items))
+    } catch {
+      // Ignore storage quota or privacy-mode errors.
+    }
   }
   function close() {
     show(false)
@@ -115,7 +130,7 @@ export default function Header() {
   return (
     <>
       <Link className="oc-logo" to="/">
-        <RiSoundModuleFill />
+        <OcarineMark size={30} />
         Ocarine
       </Link>
       <span id="react-admin-title" />
@@ -147,6 +162,7 @@ export default function Header() {
         {value ? (
           <button
             title={t('ocarine.clear')}
+            aria-label={t('ocarine.clear')}
             onClick={() => {
               setValue('')
               input.current.focus()
@@ -191,36 +207,53 @@ export default function Header() {
                     {t('resources.' + r.type + '.name', { smart_count: 2 })}
                   </strong>
                 )}
-                <button
-                  role="option"
-                  id={'oc-option-' + i}
-                  aria-selected={index === i}
-                  onClick={() => choose(i)}
-                >
-                  {q ? (
-                    <>
-                      <img alt="" src={subsonic.getCoverArtUrl(r.item, 80)} />
-                      <span>
-                        <b>{r.item.title || r.item.name}</b>
-                        <small>{r.item.artist || r.item.albumArtist}</small>
-                      </span>
-                      {r.item.starred ? (
-                        <RiHeartFill
-                          aria-hidden="true"
-                          style={{ color: 'var(--oc-lavender)' }}
-                        />
-                      ) : r.item.rating === 1 ? (
-                        <TbHeartBrokenFilled
-                          aria-hidden="true"
-                          style={{ color: 'var(--oc-dislike)' }}
-                        />
-                      ) : null}
-                      {r.type === 'song' && <RiPlayFill />}
-                    </>
-                  ) : (
-                    r
+                <div className="oc-result-row">
+                  <button
+                    role="option"
+                    id={'oc-option-' + i}
+                    aria-selected={index === i}
+                    onClick={() => choose(i)}
+                  >
+                    {q ? (
+                      <>
+                        <img alt="" src={subsonic.getCoverArtUrl(r.item, 80)} />
+                        <span>
+                          <b>{r.item.title || r.item.name}</b>
+                          <small>{r.item.artist || r.item.albumArtist}</small>
+                        </span>
+                        {r.item.starred ? (
+                          <RiHeartFill
+                            aria-hidden="true"
+                            style={{ color: 'var(--oc-lavender)' }}
+                          />
+                        ) : r.item.rating === 1 ? (
+                          <TbHeartBrokenFilled
+                            aria-hidden="true"
+                            style={{ color: 'var(--oc-dislike)' }}
+                          />
+                        ) : null}
+                        {r.type === 'song' && <RiPlayFill />}
+                      </>
+                    ) : (
+                      r
+                    )}
+                  </button>
+                  {q && r.type === 'song' && (
+                    <button
+                      type="button"
+                      className="oc-result-queue"
+                      aria-label={t('ocarine.add')}
+                      title={t('ocarine.add')}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        dispatch(addTracks({ [r.item.id]: r.item }))
+                        close()
+                      }}
+                    >
+                      <RiPlayListAddLine aria-hidden="true" />
+                    </button>
                   )}
-                </button>
+                </div>
               </React.Fragment>
             ))}
             {q && results && results.length > 0 && (

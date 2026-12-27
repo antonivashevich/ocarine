@@ -47,11 +47,34 @@ export default function Explore() {
     }
   }, [libraries, attempt, version])
 
-  if (!data) return <div className="oc-home">{t('ra.page.loading')}</div>
+  if (!data)
+    return (
+      <div
+        className="oc-home oc-explore"
+        role="status"
+        aria-label={t('ra.page.loading')}
+      >
+        <div className="oc-skeleton-grid">
+          <div className="oc-skeleton oc-skeleton-card" />
+          <div className="oc-skeleton oc-skeleton-card" />
+          <div className="oc-skeleton oc-skeleton-card" />
+          <div className="oc-skeleton oc-skeleton-card" />
+        </div>
+      </div>
+    )
   if (data.error)
     return (
-      <div className="oc-home">
-        <button onClick={() => retry(attempt + 1)}>{t('ocarine.retry')}</button>
+      <div className="oc-home oc-explore">
+        <div className="oc-error-state" role="alert">
+          <p>{t('ra.page.error')}</p>
+          <button
+            type="button"
+            className="oc-retry-btn"
+            onClick={() => retry(attempt + 1)}
+          >
+            {t('ocarine.retry')}
+          </button>
+        </div>
       </div>
     )
 

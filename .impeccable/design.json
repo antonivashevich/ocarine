@@ -1,0 +1,337 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-27T02:28:00Z",
+  "title": "Design System: Ocarine",
+  "extensions": {
+    "colorMeta": {
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Obsidian Canvas",
+        "canonical": "#000000",
+        "tonalRamp": [
+          "#000000",
+          "#0A0A0D",
+          "#141419",
+          "#22222A",
+          "#3A3A46",
+          "#6B6B7A",
+          "#B4B4C2",
+          "#F2F2F7"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Nocturne Surface",
+        "canonical": "#0B0B0F",
+        "tonalRamp": [
+          "#06060A",
+          "#0B0B0F",
+          "#15151E",
+          "#242432",
+          "#3C3C50",
+          "#6E6E85",
+          "#B5B5C8",
+          "#F1F1F8"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Velvet Card",
+        "canonical": "#15151C",
+        "tonalRamp": [
+          "#0B0B10",
+          "#15151C",
+          "#20202B",
+          "#2F2F3E",
+          "#48485D",
+          "#787890",
+          "#BDBDD0",
+          "#F3F3FA"
+        ]
+      },
+      "selected": {
+        "role": "neutral",
+        "displayName": "Indigo Selection",
+        "canonical": "#211B30",
+        "tonalRamp": [
+          "#120E1C",
+          "#211B30",
+          "#302745",
+          "#443760",
+          "#615085",
+          "#8D79B3",
+          "#C6BAE0",
+          "#F3EFFB"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Resonator Violet",
+        "canonical": "#8B5CF6",
+        "tonalRamp": [
+          "#201042",
+          "#3B1A7A",
+          "#5B2CC0",
+          "#7C3AED",
+          "#8B5CF6",
+          "#A78BFA",
+          "#D0C0FE",
+          "#F5F1FF"
+        ]
+      },
+      "lavender": {
+        "role": "primary",
+        "displayName": "Stage Lavender",
+        "canonical": "#A78BFA",
+        "tonalRamp": [
+          "#241A42",
+          "#433178",
+          "#654BB0",
+          "#8668DE",
+          "#A78BFA",
+          "#C2ADFC",
+          "#DED3FE",
+          "#F7F4FF"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Chalk White",
+        "canonical": "#FAFAFA",
+        "tonalRamp": [
+          "#1C1C1F",
+          "#343439",
+          "#525259",
+          "#777780",
+          "#A1A1AA",
+          "#C7C7CE",
+          "#E5E5EA",
+          "#FAFAFA"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Zinc Dusk",
+        "canonical": "#A1A1AA",
+        "tonalRamp": [
+          "#1D1D21",
+          "#34343B",
+          "#50505A",
+          "#71717A",
+          "#A1A1AA",
+          "#BFBDC7",
+          "#DEDCE3",
+          "#F4F4F6"
+        ]
+      },
+      "dislike": {
+        "role": "semantic",
+        "displayName": "Broken-Heart Rose",
+        "canonical": "#FB7185",
+        "tonalRamp": [
+          "#3D0D18",
+          "#6B172B",
+          "#9F233F",
+          "#E11D48",
+          "#FB7185",
+          "#FD98A7",
+          "#FEC5CE",
+          "#FFF0F2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Pulse hero title only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Greetings, shelf headings, and view headers."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Wordmark and panel titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Rows, copy, search results, and descriptions."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase eyebrows and sidebar group headings."
+      }
+    },
+    "shadows": [
+      {
+        "name": "hero-inset",
+        "value": "inset 0 0 0 1px #cfb8ff25",
+        "purpose": "Frames the Pulse hero card over its ambient aura."
+      },
+      {
+        "name": "orb-glow",
+        "value": "drop-shadow(0 0 14px #bc66ffab) drop-shadow(0 0 40px #753aff99)",
+        "purpose": "PulseSphere glow only."
+      },
+      {
+        "name": "dock-lift",
+        "value": "0 -10px 38px #0004",
+        "purpose": "Separates the sticky player dock from scrolling content."
+      },
+      {
+        "name": "floating-menu",
+        "value": "0 18px 65px #0008",
+        "purpose": "Search dropdown and elevated popovers."
+      }
+    ],
+    "motion": [
+      {
+        "name": "pulse-breathe",
+        "value": "7s ease-in-out infinite",
+        "purpose": "Subtle scale and tilt breathing on PulseSphere under prefers-reduced-motion: no-preference."
+      },
+      {
+        "name": "shell-transition",
+        "value": "200ms ease-out",
+        "purpose": "Fast surface and opacity reveals without blocking interaction."
+      },
+      {
+        "name": "auth-drift",
+        "value": "14s ease-in-out infinite alternate",
+        "purpose": "Slow atmospheric gradient drift on authentication backdrop."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "container-compact",
+        "value": "570px"
+      },
+      {
+        "name": "mobile",
+        "value": "800px"
+      },
+      {
+        "name": "tablet",
+        "value": "980px"
+      },
+      {
+        "name": "desktop-compact",
+        "value": "1100px"
+      },
+      {
+        "name": "wide",
+        "value": "1750px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Pill Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "High-intent hero and auth action pill.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M4 2.5l9 5.5-9 5.5V2.5z\"/></svg>Play Pulse</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 25px 0 18px; border: 0; border-radius: 32px; background: #f7f3ff; color: #160c28; font: 700 15px system-ui, sans-serif; cursor: pointer; transition: background-color 180ms ease; } .ds-btn-primary:hover { background: #ded0ff; } .ds-btn-primary:active { transform: scale(0.98); } .ds-btn-primary:focus-visible { outline: 2px solid var(--oc-lavender, #a78bfa); outline-offset: 2px; }"
+    },
+    {
+      "name": "Accent Action Button",
+      "kind": "button",
+      "refersTo": "button-primary-accent",
+      "description": "Violet action button with AA-compliant black ink (4.96:1).",
+      "html": "<button class=\"ds-btn-accent\" type=\"button\">Search</button>",
+      "css": ".ds-btn-accent { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 18px; border: 0; border-radius: 32px; background: var(--oc-accent, #8b5cf6); color: var(--oc-canvas, #000000); font: 700 13px system-ui, sans-serif; cursor: pointer; } .ds-btn-accent:hover { background: var(--oc-lavender, #a78bfa); } .ds-btn-accent:active { transform: scale(0.98); } .ds-btn-accent:focus-visible { outline: 2px solid var(--oc-lavender, #a78bfa); outline-offset: 2px; }"
+    },
+    {
+      "name": "Play Transport Button",
+      "kind": "button",
+      "refersTo": "button-play",
+      "description": "Circular lavender play control inside the player dock.",
+      "html": "<button class=\"ds-btn-play\" type=\"button\" aria-label=\"Play\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 16 16\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M4.5 2.5l8.5 5.5-8.5 5.5V2.5z\"/></svg></button>",
+      "css": ".ds-btn-play { display: inline-grid; place-items: center; width: 39px; height: 39px; border: 0; border-radius: 50%; background: var(--oc-lavender, #a78bfa); color: #15151b; cursor: pointer; transition: background-color 180ms ease; } .ds-btn-play:hover { background: #ffffff; } .ds-btn-play:active { transform: scale(0.96); } .ds-btn-play:focus-visible { outline: 2px solid var(--oc-lavender, #a78bfa); outline-offset: 2px; }"
+    },
+    {
+      "name": "Search Pill",
+      "kind": "input",
+      "refersTo": "input-search",
+      "description": "Header search field with keyboard shortcut hint.",
+      "html": "<div class=\"ds-search\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#b4b3c1\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M20 20l-4-4\"/></svg><input type=\"search\" placeholder=\"Search songs, artists, albums\" aria-label=\"Search\" /><kbd>⌘K</kbd></div>",
+      "css": ".ds-search { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 15px; border-radius: 22px; background: #24242e; color: #fafafa; font: 14px system-ui, sans-serif; } .ds-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: inherit; font: inherit; outline: none; } .ds-search input::placeholder { color: #b4b3c1; } .ds-search kbd { color: #b4b3c1; font: 12px system-ui, sans-serif; } .ds-search:focus-within { box-shadow: 0 0 0 2px #ac92ff; }"
+    },
+    {
+      "name": "Active Navigation Item",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Selected sidebar destination.",
+      "html": "<a class=\"ds-nav-active\" href=\"#/\" aria-current=\"page\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z\"/></svg>Home</a>",
+      "css": ".ds-nav-active { display: inline-flex; align-items: center; gap: 12px; min-height: 42px; padding: 8px 14px; border-radius: 9px; background: var(--oc-selected, #211b30); color: var(--oc-lavender, #a78bfa); font: 500 14px system-ui, sans-serif; text-decoration: none; } .ds-nav-active:hover { background: #2b2240; } .ds-nav-active:focus-visible { outline: 2px solid var(--oc-lavender, #a78bfa); outline-offset: 2px; }"
+    },
+    {
+      "name": "Canonical Brand Mark",
+      "kind": "custom",
+      "description": "Unified violet-on-obsidian resonator sphere emblem.",
+      "html": "<div class=\"ds-brand\"><svg width=\"32\" height=\"32\" viewBox=\"0 0 32 32\" aria-hidden=\"true\"><rect width=\"32\" height=\"32\" rx=\"9\" fill=\"#0b0b0f\"/><circle cx=\"16\" cy=\"16\" r=\"9.5\" fill=\"#1d113b\" stroke=\"#a78bfa\" stroke-width=\"1.5\"/><path d=\"M7.5 16c2.5-4.5 5.5 4.5 8.5 0s6-4.5 8.5 0\" fill=\"none\" stroke=\"#fafafa\" stroke-width=\"1.6\" stroke-linecap=\"round\"/></svg><span>Ocarine</span></div>",
+      "css": ".ds-brand { display: inline-flex; align-items: center; gap: 10px; color: #fafafa; font: 800 21px/1.2 system-ui, sans-serif; letter-spacing: -0.8px; }"
+    },
+    {
+      "name": "Missing-Artwork Fallback",
+      "kind": "card",
+      "description": "Matte dark fallback card replacing legacy blue vinyl covers.",
+      "html": "<div class=\"ds-artwork-fallback\" role=\"img\" aria-label=\"No artwork\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 32 32\" aria-hidden=\"true\"><circle cx=\"16\" cy=\"16\" r=\"10\" fill=\"none\" stroke=\"#a78bfa\" stroke-opacity=\"0.55\" stroke-width=\"1.5\"/><path d=\"M8 16c2.5-4 5.5 4 8 0s5.5-4 8 0\" fill=\"none\" stroke=\"#a1a1aa\" stroke-width=\"1.5\" stroke-linecap=\"round\"/></svg></div>",
+      "css": ".ds-artwork-fallback { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 8px; background: var(--oc-card, #15151c); border: 1px solid #ffffff12; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Midnight Listening Room",
+    "overview": "Ocarine is a quiet, dark-only listening space designed so album artwork, typography, and the animated Pulse sphere carry the emotional weight of the room. Every structural surface steps down into obsidian and night-slate layers (`--oc-canvas` through `--oc-card`), keeping chrome calm and unintrusive while reserving violet energy strictly for active selection, listening state, and atmospheric Pulse moments.\n\nVisual restraint is paired with unmistakable identity. Unlike generic streaming clones or legacy light-and-grey admin skins, Ocarine refuses bright white splashes, teal or orange browser chrome, and electric-blue vinyl placeholders. Its brand mark is a single canonical abstract resonator — a violet-on-obsidian sphere crossed by a continuous acoustic wave echoing `PulseSphere` — used identically across favicon, PWA icons, Login, and the top bar.",
+    "keyCharacteristics": [
+      "Dark-only obsidian foundation with tonal layering instead of heavy drop shadows.",
+      "Single violet-lavender accent family dedicated to active states, primary actions, and Pulse.",
+      "Atmospheric ambient glow reserved strictly for Pulse hero and authentication canvases.",
+      "Color always paired with shape, accessible names, and explicit pressed/expanded states.",
+      "Motion honors `prefers-reduced-motion` while keeping playback and navigation immediately responsive."
+    ],
+    "rules": [
+      {
+        "name": "The Quiet Stage Rule",
+        "body": "Keep structural chrome inside Canvas, Surface, and Card tones; reserve Resonator Violet and Stage Lavender for active state, focus, and primary intent so listening feels calm rather than neon.",
+        "section": "colors"
+      },
+      {
+        "name": "The Single Mark Rule",
+        "body": "Every Ocarine entry point (favicon, Apple/Android PWA icons, Login, Header, and missing-artwork fallback) uses the same violet-on-obsidian resonator palette — never teal (`#70edcd`), orange (`#da532c`), white splash screens, or legacy blue vinyl placeholders.",
+        "section": "colors"
+      },
+      {
+        "name": "The Contrast Lock Rule",
+        "body": "On `#8B5CF6` button fills, text must be `#000000` (`4.96:1`) or the fill must deepen to `#7C3AED` for white ink; never ship low-contrast blue-on-grey legacy links (`#0085ff` on `#424242`).",
+        "section": "colors"
+      },
+      {
+        "name": "The Local Glow Rule",
+        "body": "Confine soft radial gradients and drop-shadow glows to the Pulse hero sphere, expanded Now Playing backdrop, and authentication canvas. Catalog cards, tables, and settings panels remain calm, matte, and flat.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use `--oc-*` CSS variables and `ocarineColors` from `ui/src/themes/ocarine.ts` across every screen, including `FormSignUp`, album/artist detail views, and missing-artwork fallbacks.",
+      "Do pair every active state (like, dislike, shuffle, repeat, saved-in-collection) with icon shape, accessible name, and `aria-pressed` or `aria-expanded`.",
+      "Do apply a crisp visible focus ring (`2px solid var(--oc-lavender)`, `outline-offset: 2px`) to every custom interactive control.",
+      "Do keep `Pulse` typography airy (`letter-spacing: -0.035em`) and align shelf grids without orphan trailing cards.",
+      "Do reserve `env(safe-area-inset-bottom)` in the mobile dock and size mobile touch controls to `40–44px`.",
+      "Do match PWA chrome (`theme-color`, `background_color`, favicons) to `#000000` / `#0B0B0F` and the canonical violet resonator mark."
+    ],
+    "donts": [
+      "Don't place white text on `#8B5CF6` (`4.23:1` fails WCAG AA); use `#000000` (`4.96:1`) or darken the fill to `#7C3AED`.",
+      "Don't ship legacy Navidrome assets or chrome colors (`#70edcd` teal icon, `#da532c` tile color, white splash screen, `blue` manifest theme, `#0085ff` on `#424242`, or bright blue vinyl placeholders).",
+      "Don't use `visibility: hidden` on interactive row controls (it removes them from keyboard Tab navigation); use `opacity: 0` with `:hover` and `:focus-within`.",
+      "Don't render the brand icon rotated differently between `Login` and `Header`, or omit the `\"Ocarine\"` wordmark on authentication screens.",
+      "Don't use `1200ms` clip-path reveal animations on the persistent app shell; keep transitions fast (`180–240ms`) and honor `prefers-reduced-motion`.",
+      "Don't duplicate `<link rel=\"manifest\">` or leave interactive icon buttons unnamed."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "c2cca765713f9ea9cf0f507aa4834feff20dec0f7fbf1929d2393e8b9048c114"
+  }
+}

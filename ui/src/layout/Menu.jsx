@@ -6,6 +6,7 @@ import { useTranslate, MenuItemLink, getResources } from 'react-admin'
 import {
   RiHome5Line,
   RiArrowDownSLine,
+  RiBookmarkLine,
   RiCompass3Line,
   RiHistoryLine,
 } from 'react-icons/ri'
@@ -200,7 +201,7 @@ const Menu = ({ dense = false }) => {
         <MenuItemLink
           to="/album/followed"
           primaryText={translate('ocarine.followedReleases')}
-          leftIcon={<AlbumIcon />}
+          leftIcon={<RiBookmarkLine size={20} />}
           sidebarIsOpen={open}
           dense={dense}
         />

@@ -66,8 +66,8 @@ function manifest() {
     categories: ['music', 'entertainment'],
     display: 'standalone',
     start_url: './',
-    background_color: 'white',
-    theme_color: 'blue',
+    background_color: '#000000',
+    theme_color: '#000000',
     icons: [
       {
         src: './android-chrome-192x192.png',

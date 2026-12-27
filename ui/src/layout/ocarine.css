@@ -43,9 +43,9 @@
   width: 175px;
 }
 .oc-logo svg {
-  color: var(--oc-lavender);
-  font-size: 29px;
-  transform: rotate(90deg);
+  flex: none;
+  width: 30px;
+  height: 30px;
 }
 .oc-shell #react-admin-title {
   overflow: hidden;
@@ -116,12 +116,32 @@
   padding: 10px;
   color: #c4b8ff;
 }
+#oc-results .oc-result-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
 #oc-results [role='option'] {
+  flex: 1;
+  min-width: 0;
   width: 100%;
   padding: 8px;
   gap: 12px;
   text-align: left;
   border-radius: 8px;
+}
+#oc-results .oc-result-queue {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--oc-muted);
+}
+#oc-results .oc-result-queue:hover {
+  background: #ffffff16;
+  color: var(--oc-lavender);
 }
 #oc-results [aria-selected='true'] {
   background: #ffffff16;
@@ -265,7 +285,7 @@
   font-size: clamp(64px, 9cqw, 116px);
   line-height: 1.05;
   font-weight: 750;
-  letter-spacing: -0.065em;
+  letter-spacing: -0.035em;
   margin: 8px 0 12px;
 }
 .oc-intro p {
@@ -396,6 +416,10 @@
   text-decoration: none;
 }
 .oc-home h2 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 4px;
   opacity: 0.68;
   font-size: 13px;
   font-weight: 600;
@@ -437,6 +461,10 @@
   grid-auto-flow: row;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
+}
+.oc-row.song:has(> :nth-child(4):last-child),
+.oc-row.song:has(> :nth-child(2):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .oc-pick {
   background: #9494ad20;
@@ -722,7 +750,9 @@ button.oc-collect:disabled {
 }
 @media (max-width: 800px) {
   .oc-dock {
-    padding: 0 12px;
+    height: auto;
+    min-height: 90px;
+    padding: 8px 12px max(22px, env(safe-area-inset-bottom));
     gap: 4px;
   }
   .oc-track {
@@ -750,12 +780,9 @@ button.oc-collect:disabled {
   }
   .oc-center .oc-time {
     position: absolute;
-    bottom: 7px;
+    bottom: max(7px, env(safe-area-inset-bottom));
     left: 10px;
     right: 10px;
-  }
-  .oc-dock {
-    padding-bottom: 18px;
   }
   .oc-search {
     width: auto;
@@ -938,8 +965,16 @@ tr:is(:hover, :focus-within) .oc-track-title > button:enabled svg {
   font-size: 13px;
 }
 
+.oc-track a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  font-weight: 600;
+}
 .oc-track small a {
-  display: inline;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   font: inherit;
 }
 
@@ -970,17 +1005,26 @@ tr:is(:hover, :focus-within) .oc-track-title > button:enabled svg {
 @keyframes oc-reveal {
   from {
     opacity: 0;
-    clip-path: inset(1.5% round 20px);
   }
   to {
     opacity: 1;
-    clip-path: inset(0 round 0);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .oc-shell {
-    animation: oc-reveal 1200ms cubic-bezier(0.32, 0, 0.2, 1);
+    animation: oc-reveal 200ms ease-out;
+  }
+}
+
+.oc-header-admin-tools {
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (max-width: 599px) {
+  .oc-header-admin-tools {
+    display: none;
   }
 }
 
@@ -1111,12 +1155,18 @@ tr:is(:hover, :focus-within) .oc-track-title > button:enabled svg {
   color: var(--oc-text);
   font: 15px inherit;
 }
+.oc-shell :focus-visible,
+.oc-player :focus-visible,
+.oc-pulse-settings :focus-visible {
+  outline: 2px solid var(--oc-lavender);
+  outline-offset: 2px;
+}
 .oc-search-bar button {
   border-radius: 18px;
   background: var(--oc-accent);
-  color: #fff;
+  color: var(--oc-canvas);
   padding: 8px 16px;
-  font-weight: 600;
+  font-weight: 700;
   font-size: 13px;
 }
 .oc-search-page .oc-card-actions {
@@ -1155,6 +1205,77 @@ tr:is(:hover, :focus-within) .oc-track-title > button:enabled svg {
   border: 0;
   cursor: pointer;
 }
+.oc-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--oc-card) 25%,
+    #22222d 50%,
+    var(--oc-card) 75%
+  );
+  background-size: 200% 100%;
+  border-radius: 12px;
+}
+.oc-skeleton-hero {
+  height: clamp(220px, 34vh, 320px);
+  border-radius: 24px;
+  margin-bottom: 24px;
+}
+.oc-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+.oc-skeleton-row {
+  height: 62px;
+}
+.oc-skeleton-card {
+  aspect-ratio: 1;
+}
+@keyframes oc-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .oc-skeleton {
+    animation: oc-shimmer 1.6s ease-in-out infinite;
+  }
+}
+.oc-error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 220px;
+  padding: 28px;
+  border-radius: 20px;
+  background: var(--oc-card);
+  border: 1px solid #ffffff14;
+  text-align: center;
+}
+.oc-error-state p {
+  margin: 0;
+  color: var(--oc-muted);
+  font-size: 15px;
+}
+.oc-home .oc-retry-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 24px;
+  background: var(--oc-accent);
+  color: var(--oc-canvas);
+  font: 700 14px system-ui, sans-serif;
+}
+.oc-home .oc-retry-btn:hover {
+  background: var(--oc-lavender);
+}
 @media (max-width: 599px) {
   .oc-top-track button:first-child {
     gap: 7px;
@@ -1165,7 +1286,18 @@ tr:is(:hover, :focus-within) .oc-track-title > button:enabled svg {
   .oc-top-track .oc-top-duration {
     display: none;
   }
+  .oc-search-page .oc-pick {
+    flex-wrap: wrap;
+    padding: 4px 8px 8px 4px;
+    gap: 2px;
+  }
   .oc-search-page .oc-pick button:first-child {
-    gap: 6px;
+    flex: 1 0 100%;
+    gap: 10px;
+  }
+  .oc-search-page .oc-pick > button:not(:first-child),
+  .oc-search-page .oc-pick > span,
+  .oc-search-page .oc-pick > div {
+    margin-left: auto;
   }
 }

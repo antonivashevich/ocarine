@@ -153,6 +153,7 @@ const PlaylistsSubMenu = ({ state, setState, sidebarIsOpen, dense }) => {
         icon={<QueueMusicIcon />}
         dense={dense}
         actionIcon={<BiListUl />}
+        actionTitle={translate('ocarine.myPlaylists')}
         onAction={onPlaylistConfig}
         onSecondaryAction={
           config.enableFavourites ? handleToggleFavourites : undefined

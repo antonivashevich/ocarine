@@ -4,6 +4,9 @@ import { MemoryRouter, Route } from 'react-router-dom'
 import { expect, it, vi } from 'vitest'
 import Dock from './Dock'
 
+const clearQueue = vi.hoisted(() => vi.fn(() => ({ type: 'CLEAR_QUEUE' })))
+const dispatch = vi.hoisted(() => vi.fn())
+
 vi.mock('@material-ui/core', () => ({
   withWidth: () => (Component) =>
     function WithWidth(props) {
@@ -11,7 +14,7 @@ vi.mock('@material-ui/core', () => ({
     },
 }))
 vi.mock('react-redux', () => ({
-  useDispatch: () => vi.fn(),
+  useDispatch: () => dispatch,
   useSelector: () => undefined,
 }))
 vi.mock('react-admin', async () => ({
@@ -20,7 +23,7 @@ vi.mock('react-admin', async () => ({
 }))
 vi.mock('./PlayerToolbar', () => ({ default: () => null }))
 vi.mock('../subsonic', () => ({ default: { getCoverArtUrl: () => '' } }))
-vi.mock('../actions', () => ({}))
+vi.mock('../actions', () => ({ clearQueue }))
 
 it('opens the track artist from the dock and expanded player', () => {
   const song = { artist: 'North', artistId: 'n', albumId: 'a' }
@@ -67,4 +70,35 @@ it('keeps the expanded player and seek position when the queue closes', () => {
   expect(screen.getByRole('heading', { name: 'Sea' })).toBeVisible()
   fireEvent.keyDown(window, { key: 'Escape' })
   expect(screen.queryByRole('heading', { name: 'Sea' })).toBeNull()
+})
+
+it('does not crash when a track contains malformed lyrics JSON', () => {
+  const queue = [{ uuid: '1', name: 'Broken', song: { lyrics: '{not-json' } }]
+  render(
+    <MemoryRouter>
+      <Dock audio={new Audio()} state={{ queue }} />
+    </MemoryRouter>,
+  )
+  expect(screen.getByText('Broken')).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'ocarine.lyrics' })).toBeNull()
+})
+
+it('requires a second tap to clear a multi-track queue', () => {
+  clearQueue.mockClear()
+  const queue = [
+    { uuid: '1', name: 'One', song: {} },
+    { uuid: '2', name: 'Two', song: {} },
+  ]
+  render(
+    <MemoryRouter>
+      <Dock audio={new Audio()} state={{ queue }} />
+    </MemoryRouter>,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'ocarine.queue' }))
+  fireEvent.click(screen.getByRole('button', { name: 'ocarine.clear' }))
+  expect(clearQueue).not.toHaveBeenCalled()
+  fireEvent.click(
+    screen.getByRole('button', { name: 'ra.action.confirm ocarine.clear' }),
+  )
+  expect(clearQueue).toHaveBeenCalledTimes(1)
 })

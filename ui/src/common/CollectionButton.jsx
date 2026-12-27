@@ -6,7 +6,11 @@ import {
   useRefresh,
   useTranslate,
 } from 'react-admin'
-import { RiAddCircleLine, RiCheckboxCircleFill } from 'react-icons/ri'
+import {
+  RiAddCircleLine,
+  RiCheckboxCircleFill,
+  RiCheckboxCircleLine,
+} from 'react-icons/ri'
 
 export function CollectionButton({ record, onChange }) {
   const provider = useDataProvider()
@@ -18,7 +22,11 @@ export function CollectionButton({ record, onChange }) {
   const songId = record.mediaFileId || record.id
   const saved = !!record.collected
   const manual = manuallySaved(record)
-  const Icon = manual ? RiCheckboxCircleFill : RiAddCircleLine
+  const Icon = manual
+    ? RiCheckboxCircleFill
+    : saved
+      ? RiCheckboxCircleLine
+      : RiAddCircleLine
   const label = t(
     manual
       ? 'resources.collection.remove'
@@ -51,6 +59,7 @@ export function CollectionButton({ record, onChange }) {
       type="button"
       className="oc-collect"
       aria-label={label}
+      aria-pressed={manual}
       title={label}
       data-saved={saved}
       disabled={busy}

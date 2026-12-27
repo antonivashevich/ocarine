@@ -69,20 +69,20 @@ const useStyles = makeStyles(
       justifyContent: 'flex-start',
     },
     row: {
-      '&:hover': {
+      '&:hover, &:focus-within': {
         '& $contextMenu': {
-          visibility: 'visible',
+          opacity: 1,
         },
         '& $ratingField': {
-          visibility: 'visible',
+          opacity: 1,
         },
       },
     },
     contextMenu: {
-      visibility: (props) => (props.isDesktop ? 'hidden' : 'visible'),
+      opacity: (props) => (props.isDesktop ? 0 : 1),
     },
     ratingField: {
-      visibility: 'hidden',
+      opacity: 0,
     },
   }),
   { name: 'RaList' },

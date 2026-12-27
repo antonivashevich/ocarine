@@ -1,19 +1,14 @@
 import React, { useState, useCallback, useEffect } from 'react'
 import { FaApple } from 'react-icons/fa'
 import { FcGoogle } from 'react-icons/fc'
-import { RiSoundModuleFill } from 'react-icons/ri'
+import { RiEyeLine, RiEyeOffLine } from 'react-icons/ri'
 import './Login.css'
 import PropTypes from 'prop-types'
 import { Field, Form } from 'react-final-form'
 import { useDispatch } from 'react-redux'
 import { useHistory } from 'react-router-dom'
-import Button from '@material-ui/core/Button'
-import Card from '@material-ui/core/Card'
-import CardActions from '@material-ui/core/CardActions'
-import CircularProgress from '@material-ui/core/CircularProgress'
 import Link from '@material-ui/core/Link'
-import TextField from '@material-ui/core/TextField'
-import { ThemeProvider, makeStyles } from '@material-ui/core/styles'
+import { ThemeProvider } from '@material-ui/core/styles'
 import {
   createMuiTheme,
   useCheckAuth,
@@ -22,7 +17,7 @@ import {
   useTranslate,
   useVersion,
 } from 'react-admin'
-import Logo from '../icons/android-icon-192x192.png'
+import OcarineMark from '../common/OcarineMark'
 
 import Notification from './Notification'
 import useCurrentTheme from '../themes/useCurrentTheme'
@@ -31,98 +26,40 @@ import { baseUrl } from '../utils/urls'
 import { clearQueue } from '../actions'
 import { INSIGHTS_DOC_URL } from '../consts.js'
 
-const useStyles = makeStyles(
-  (theme) => ({
-    main: {
-      display: 'flex',
-      flexDirection: 'column',
-      minHeight: '100vh',
-      alignItems: 'center',
-      justifyContent: 'flex-start',
-      background: `url(${config.loginBackgroundURL})`,
-      backgroundRepeat: 'no-repeat',
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-    },
-    card: {
-      minWidth: 300,
-      marginTop: '6em',
-      overflow: 'visible',
-    },
-    avatar: {
-      margin: '1em',
-      display: 'flex',
-      justifyContent: 'center',
-      marginTop: '-3em',
-    },
-    icon: {
-      backgroundColor: 'transparent',
-      width: '6.3em',
-      height: '6.3em',
-    },
-    systemName: {
-      marginTop: '1em',
-      display: 'flex',
-      justifyContent: 'center',
-      color: '#3f51b5', //theme.palette.grey[500]
-    },
-    welcome: {
-      marginTop: '1em',
-      padding: '0 1em 1em 1em',
-      display: 'flex',
-      justifyContent: 'center',
-      flexWrap: 'wrap',
-      color: '#3f51b5', //theme.palette.grey[500]
-    },
-    form: {
-      padding: '0 1em 1em 1em',
-    },
-    input: {
-      marginTop: '1em',
-    },
-    actions: {
-      padding: '0 1em 1em 1em',
-    },
-    button: {},
-    systemNameLink: {
-      textDecoration: 'none',
-    },
-    message: {
-      marginTop: '1em',
-      padding: '0 1em 1em 1em',
-      textAlign: 'center',
-      wordBreak: 'break-word',
-      fontSize: '0.875em',
-    },
-  }),
-  { name: 'NDLogin' },
-)
-
 const renderInput = ({
   meta: { touched, error } = {},
   input: { ...inputProps },
-  ...props
+  label,
+  type = 'text',
+  disabled,
+  autoFocus,
+  spellCheck,
 }) => {
   const visibleError = touched && error
   return (
-    <TextField
-      error={!!visibleError}
-      inputProps={{
-        // mobile keyboards: suppress capitalization and correction for login related fields
-        autoCapitalize: 'none',
-        autoCorrect: 'off',
-        ...inputProps,
-      }}
-      helperText={visibleError}
-      {...props}
-      fullWidth
-    />
+    <label>
+      {label}
+      <input
+        {...inputProps}
+        type={type}
+        disabled={disabled}
+        autoFocus={autoFocus}
+        spellCheck={spellCheck}
+        autoCapitalize="none"
+        autoCorrect="off"
+        aria-invalid={visibleError ? 'true' : undefined}
+      />
+      {visibleError && <small role="alert">{visibleError}</small>}
+    </label>
   )
 }
 
 const AuthPanel = ({ title, children }) => (
   <div className="oc-auth-panel">
-    <RiSoundModuleFill className="oc-mark" role="img" aria-label="Ocarine" />
+    <div className="oc-brand-row">
+      <OcarineMark className="oc-mark" size={32} />
+      <span className="oc-brand-name">Ocarine</span>
+    </div>
     <h1>{title}</h1>
     {children}
   </div>
@@ -280,15 +217,18 @@ const EmailRegistration = ({ onCancel, onLogin, loading }) => {
   )
 }
 
-const FormLogin = ({ loading, handleSubmit }) => {
+const FormLogin = ({ loading, handleSubmit, authError, onClearError }) => {
   const [step, setStep] = useState('account')
   const [username, setUsername] = useState('')
   const [error, setError] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
   const translate = useTranslate()
   const passwordStep = step === 'password'
 
   const changeStep = (next) => {
     setError(false)
+    setShowPassword(false)
+    onClearError?.()
     setStep(next)
   }
 
@@ -346,16 +286,40 @@ const FormLogin = ({ loading, handleSubmit }) => {
             />
             <label>
               {translate('ra.auth.password')}
-              <input
-                autoFocus
-                required
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                disabled={loading}
-                aria-invalid={error}
-                onChange={() => setError(false)}
-              />
+              <span className="oc-password-field">
+                <input
+                  autoFocus
+                  required
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  disabled={loading}
+                  aria-invalid={error || !!authError}
+                  aria-describedby={authError ? 'oc-login-error' : undefined}
+                  onChange={() => {
+                    setError(false)
+                    onClearError?.()
+                  }}
+                />
+                <button
+                  type="button"
+                  className="oc-password-toggle"
+                  aria-label={translate(
+                    showPassword
+                      ? 'ocarine.hidePassword'
+                      : 'ocarine.showPassword',
+                  )}
+                  aria-pressed={showPassword}
+                  disabled={loading}
+                  onClick={() => setShowPassword((v) => !v)}
+                >
+                  {showPassword ? (
+                    <RiEyeOffLine size={19} aria-hidden="true" />
+                  ) : (
+                    <RiEyeLine size={19} aria-hidden="true" />
+                  )}
+                </button>
+              </span>
             </label>
           </>
         ) : (
@@ -383,6 +347,11 @@ const FormLogin = ({ loading, handleSubmit }) => {
           </label>
         )}
         {error && <div role="alert">{translate('ra.validation.required')}</div>}
+        {!error && authError && (
+          <div id="oc-login-error" role="alert">
+            {translate(authError)}
+          </div>
+        )}
         <button type="submit" disabled={loading}>
           {loading ? (
             <span
@@ -447,7 +416,6 @@ const FormLogin = ({ loading, handleSubmit }) => {
 
 const InsightsNotice = ({ url }) => {
   const translate = useTranslate()
-  const classes = useStyles()
 
   const anchorRegex = /\[(.+?)]/g
   const originalMsg = translate('ra.auth.insightsCollectionNote')
@@ -476,7 +444,7 @@ const InsightsNotice = ({ url }) => {
           target="_blank"
           rel="noopener noreferrer"
           key={`${lineIndex}-${match.index}`}
-          style={{ cursor: 'pointer' }}
+          className="oc-auth-link"
         >
           {bracketText}
         </Link>,
@@ -498,85 +466,73 @@ const InsightsNotice = ({ url }) => {
     )
   })
 
-  return <div className={classes.message}>{renderedLines}</div>
+  return <div className="oc-auth-notice">{renderedLines}</div>
 }
 
 const FormSignUp = ({ loading, handleSubmit, validate }) => {
   const translate = useTranslate()
-  const classes = useStyles()
 
   return (
-    <Form
-      onSubmit={handleSubmit}
-      validate={validate}
-      render={({ handleSubmit }) => (
-        <form onSubmit={handleSubmit} noValidate>
-          <div className={classes.main}>
-            <Card className={classes.card}>
-              <div className={classes.avatar}>
-                <img src={Logo} className={classes.icon} alt={'logo'} />
-              </div>
-              <div className={classes.welcome}>
-                {translate('ra.auth.welcome1')}
-              </div>
-              <div className={classes.welcome}>
-                {translate('ra.auth.welcome2')}
-              </div>
-              <div className={classes.form}>
-                <div className={classes.input}>
-                  <Field
-                    autoFocus
-                    name="username"
-                    component={renderInput}
-                    label={translate('ra.auth.username')}
-                    disabled={loading}
-                    spellCheck={false}
-                  />
-                </div>
-                <div className={classes.input}>
-                  <Field
-                    name="password"
-                    component={renderInput}
-                    label={translate('ra.auth.password')}
-                    type="password"
-                    disabled={loading}
-                  />
-                </div>
-                <div className={classes.input}>
-                  <Field
-                    name="confirmPassword"
-                    component={renderInput}
-                    label={translate('ra.auth.confirmPassword')}
-                    type="password"
-                    disabled={loading}
-                  />
-                </div>
-              </div>
-              <CardActions className={classes.actions}>
-                <Button
-                  variant="contained"
-                  type="submit"
-                  color="primary"
-                  disabled={loading}
-                  className={classes.button}
-                  fullWidth
-                >
-                  {loading && <CircularProgress size={25} thickness={2} />}
-                  {translate('ra.auth.buttonCreateAdmin')}
-                </Button>
-              </CardActions>
+    <main className="oc-auth">
+      <AuthPanel title={translate('ra.auth.welcome1')}>
+        <p className="oc-auth-subtitle">{translate('ra.auth.welcome2')}</p>
+        <Form
+          onSubmit={handleSubmit}
+          validate={validate}
+          render={({ handleSubmit }) => (
+            <form onSubmit={handleSubmit} noValidate>
+              <Field
+                autoFocus
+                name="username"
+                component={renderInput}
+                label={translate('ra.auth.username')}
+                disabled={loading}
+                spellCheck={false}
+              />
+              <Field
+                name="password"
+                component={renderInput}
+                label={translate('ra.auth.password')}
+                type="password"
+                disabled={loading}
+              />
+              <Field
+                name="confirmPassword"
+                component={renderInput}
+                label={translate('ra.auth.confirmPassword')}
+                type="password"
+                disabled={loading}
+              />
+              <button type="submit" disabled={loading}>
+                {loading ? (
+                  <span
+                    className="oc-signing-in"
+                    role="status"
+                    aria-label={translate('ra.auth.buttonCreateAdmin')}
+                  >
+                    <span />
+                    <span />
+                    <span />
+                    <span />
+                    <span />
+                  </span>
+                ) : (
+                  translate('ra.auth.buttonCreateAdmin')
+                )}
+              </button>
               <InsightsNotice url={INSIGHTS_DOC_URL} />
-            </Card>
-            <Notification />
-          </div>
-        </form>
-      )}
-    />
+            </form>
+          )}
+        />
+        <Notification />
+      </AuthPanel>
+    </main>
   )
 }
 
 const Login = ({ location }) => {
   const [loading, setLoading] = useState(false)
+  const [authError, setAuthError] = useState('')
   const translate = useTranslate()
   const notify = useNotify()
   const login = useLogin()
@@ -595,18 +551,19 @@ const Login = ({ location }) => {
   const handleSubmit = useCallback(
     (auth) => {
       setLoading(true)
+      setAuthError('')
       dispatch(clearQueue())
       login(auth, location.state ? location.state.nextPathname : '/').catch(
         (error) => {
-          setLoading(false)
-          notify(
+          const message =
             typeof error === 'string'
               ? error
               : typeof error === 'undefined' || !error.message
                 ? 'ra.auth.sign_in_error'
-                : error.message,
-            'warning',
-          )
+                : error.message
+          setLoading(false)
+          setAuthError(message)
+          notify(message, 'warning')
         },
       )
     },
@@ -656,7 +613,12 @@ const Login = ({ location }) => {
   }
   return (
     <main className="oc-auth">
-      <FormLogin handleSubmit={handleSubmit} loading={loading} />
+      <FormLogin
+        handleSubmit={handleSubmit}
+        loading={loading}
+        authError={authError}
+        onClearError={() => setAuthError('')}
+      />
     </main>
   )
 }

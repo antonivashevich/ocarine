@@ -294,10 +294,10 @@ export default function PulseControls({ artists, genres, empty }) {
   }
   const open = (random, edit = false) => {
     const saved = preferences()
-    if (saved && !edit) return start(saved, random)
+    if (!edit) return start(saved || defaults, random)
     setDraft(saved || defaults)
     setShuffle(random)
-    show(saved ? 'settings' : 'welcome')
+    show('settings')
   }
   const save = (settings) => {
     try {

@@ -38,7 +38,7 @@ const useStyles = makeStyles(
     },
     headerWrapper: {
       display: 'flex',
-      '&:hover $actionIcon': {
+      '&:hover $actionIcon, &:focus-within $actionIcon': {
         opacity: 1,
       },
     },
@@ -58,6 +58,7 @@ const SubMenu = ({
   dense,
   onAction,
   actionIcon,
+  actionTitle,
   onSecondaryAction,
   secondaryActionIcon,
   secondaryActionTitle,
@@ -105,6 +106,7 @@ const SubMenu = ({
             size={'small'}
             title={secondaryActionTitle}
             aria-label={secondaryActionTitle}
+            aria-pressed={!!secondaryActionActive}
             className={
               isDesktop && !secondaryActionActive ? classes.actionIcon : null
             }
@@ -116,6 +118,8 @@ const SubMenu = ({
         {onAction && sidebarIsOpen && (
           <IconButton
             size={'small'}
+            title={actionTitle || translate(name)}
+            aria-label={actionTitle || translate(name)}
             className={isDesktop ? classes.actionIcon : null}
             onClick={handleOnClick}
           >

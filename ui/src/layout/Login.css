@@ -44,24 +44,62 @@
   margin: auto;
 }
 
+.oc-brand-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
 .oc-auth .oc-mark {
   display: block;
-  margin: auto;
-  box-sizing: border-box;
+  flex: none;
   width: 32px;
   height: 32px;
-  padding: 5px;
-  border-radius: 50%;
-  color: #121212;
-  background: white;
+}
+
+.oc-brand-name {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  color: var(--oc-text, #fafafa);
+}
+
+.oc-auth-subtitle {
+  margin: -20px 0 28px;
+  color: var(--oc-muted, #a1a1aa);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.oc-auth-notice {
+  margin-top: 8px;
+  color: var(--oc-muted, #a1a1aa);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.oc-auth-link {
+  color: var(--oc-lavender, #a78bfa) !important;
+  text-decoration: underline !important;
+  text-underline-offset: 2px;
+}
+
+.oc-auth label small[role='alert'] {
+  display: block;
+  margin-top: 6px;
+  color: #ff8585;
+  font-weight: 400;
 }
 
 .oc-auth h1 {
   margin: 4px 0 32px;
   font-size: clamp(30px, 9.5vw, 38px);
   line-height: 1.15;
-  letter-spacing: -0.05em;
-  font-weight: 850;
+  letter-spacing: -0.04em;
+  font-weight: 800;
 }
 
 .oc-auth form,
@@ -89,6 +127,34 @@
   border: 1px solid #818181;
   border-radius: 4px;
   height: 48px;
+}
+
+.oc-password-field {
+  position: relative;
+  display: block;
+  margin-top: 8px;
+}
+
+.oc-auth .oc-password-field input {
+  margin-top: 0;
+  padding-right: 48px;
+}
+
+.oc-auth .oc-password-field .oc-password-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+  border-radius: 4px;
+  color: var(--oc-muted, #a1a1aa);
+}
+
+.oc-auth .oc-password-field .oc-password-toggle:enabled:hover {
+  color: var(--oc-text, #fafafa);
+  text-decoration: none;
 }
 
 .oc-auth input[type='hidden'] {

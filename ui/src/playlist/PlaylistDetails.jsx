@@ -21,11 +21,11 @@ const useStyles = makeStyles(
     root: {
       [theme.breakpoints.down('xs')]: {
         padding: '0.7em',
-        minWidth: '20em',
+        minWidth: 0,
       },
       [theme.breakpoints.up('sm')]: {
         padding: '1em',
-        minWidth: '32em',
+        minWidth: 0,
       },
     },
     cardContents: {
@@ -138,8 +138,6 @@ const PlaylistDetails = (props) => {
                 record={record}
                 resource={'playlist'}
                 size={isDesktop ? 'default' : 'small'}
-                aria-label="love"
-                color="primary"
               />
             </div>
             <Typography component="p" className={classes.stats}>

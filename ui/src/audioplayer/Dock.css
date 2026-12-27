@@ -8,7 +8,7 @@
 }
 .oc-player input[type='range'] {
   appearance: none;
-  height: 20px;
+  height: 24px;
   margin: 0;
   background: linear-gradient(
       to right,
@@ -63,6 +63,10 @@
 .oc-player .oc-panel header {
   border-bottom: 1px solid #ffffff14;
   margin-bottom: 12px;
+}
+.oc-player .oc-panel header button.oc-clear-confirm {
+  color: var(--oc-dislike);
+  font-weight: 700;
 }
 .oc-panel .oc-entry {
   padding: 8px 4px;

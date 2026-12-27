@@ -36,6 +36,15 @@ import subsonic from '../subsonic'
 
 const clock = (n) =>
   Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0')
+function parseLyrics(raw) {
+  if (!raw || typeof raw !== 'string') return null
+  try {
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed?.[0]?.line) ? parsed[0].line : null
+  } catch {
+    return null
+  }
+}
 function Seek({ audio, track }) {
   const t = useTranslate()
   const [time, set] = useState(0)
@@ -84,6 +93,7 @@ export default function Dock({
     dispatch = useDispatch()
   const [expanded, expand] = useState(false)
   const [panel, set] = useState('')
+  const [confirmClear, setConfirmClear] = useState(false)
   const [playing, start] = useState(false)
   const [volume, adjust] = useState(state.volume)
   const drag = useRef()
@@ -138,6 +148,14 @@ export default function Dock({
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
   }, [panel, expanded, track])
+  useEffect(() => {
+    if (!confirmClear) return
+    const timer = setTimeout(() => setConfirmClear(false), 4000)
+    return () => clearTimeout(timer)
+  }, [confirmClear])
+  useEffect(() => {
+    if (panel !== 'queue') setConfirmClear(false)
+  }, [panel])
   const toggle = (p) => set(panel === p ? '' : p)
   const button = (
     key,
@@ -145,6 +163,7 @@ export default function Dock({
     click,
     on = false,
     disabled = !track || !audio,
+    extra = {},
   ) => (
     <button
       className={'oc-btn ' + key + (on ? ' selected' : '')}
@@ -152,6 +171,7 @@ export default function Dock({
       title={t('ocarine.' + key)}
       aria-label={t('ocarine.' + key)}
       onClick={click}
+      {...extra}
     >
       <Icon />
     </button>
@@ -161,13 +181,21 @@ export default function Dock({
       engine.current.onAudioListsSortEnd({ oldIndex, newIndex })
   }
   const clear = (event) => {
-    engine.current.onDeleteAudioLists()(event)
+    engine?.current?.onDeleteAudioLists?.()(event)
     dispatch(clearQueue())
+    setConfirmClear(false)
     set('')
+  }
+  const requestClear = (event) => {
+    if (queue.length > 1 && !confirmClear) {
+      setConfirmClear(true)
+      return
+    }
+    clear(event)
   }
   const change = (m) => dispatch(setPlayMode(m))
   const one = mode === 'singleLoop'
-  const lyrics = song?.lyrics && JSON.parse(song.lyrics)?.[0]?.line
+  const lyrics = parseLyrics(song?.lyrics)
   return (
     <div
       className={'oc-player' + (expanded && track ? ' oc-expanded' : '')}
@@ -184,6 +212,7 @@ export default function Dock({
       {panel && track && (
         <aside
           ref={panelRef}
+          id={'oc-panel-' + panel}
           className={'oc-panel ' + panel}
           aria-label={t('ocarine.' + panel)}
         >
@@ -200,7 +229,17 @@ export default function Dock({
               </button>
             )}
             {panel === 'queue' && (
-              <button onClick={clear}>{t('ocarine.clear')}</button>
+              <button
+                className={confirmClear ? 'oc-clear-confirm' : undefined}
+                aria-label={
+                  confirmClear
+                    ? t('ra.action.confirm') + ' ' + t('ocarine.clear')
+                    : t('ocarine.clear')
+                }
+                onClick={requestClear}
+              >
+                {t(confirmClear ? 'ra.action.confirm' : 'ocarine.clear')}
+              </button>
             )}
             {button('close', RiCloseLine, () => set(''), false, false)}
           </header>
@@ -354,6 +393,8 @@ export default function Dock({
               RiShuffleLine,
               () => change(mode === 'shufflePlay' ? 'order' : 'shufflePlay'),
               mode === 'shufflePlay',
+              !track || !audio,
+              { 'aria-pressed': mode === 'shufflePlay' },
             )}
             {button('prev', RiSkipBackFill, () => audio.playPrev())}
             {button(
@@ -378,6 +419,8 @@ export default function Dock({
                       : 'orderLoop',
                 ),
               one || mode === 'orderLoop',
+              !track || !audio,
+              { 'aria-pressed': one || mode === 'orderLoop' },
             )}
           </div>
           <Seek audio={audio} track={track} />
@@ -407,20 +450,37 @@ export default function Dock({
               RiMicLine,
               () => toggle('lyrics'),
               panel === 'lyrics',
+              !track || !audio,
+              {
+                'aria-expanded': panel === 'lyrics',
+                'aria-controls': panel === 'lyrics' ? 'oc-panel-lyrics' : undefined,
+              },
             )}
           {button(
             'queue',
             RiPlayListLine,
             () => toggle('queue'),
             panel === 'queue',
+            !track || !audio,
+            {
+              'aria-expanded': panel === 'queue',
+              'aria-controls': panel === 'queue' ? 'oc-panel-queue' : undefined,
+            },
           )}
-          {button('mute', volume ? RiVolumeUpLine : RiVolumeMuteLine, () => {
-            audio.muted = !audio.muted
-            if (!audio.volume) {
-              audio.volume = 0.5
-              audio.muted = false
-            }
-          })}
+          {button(
+            'mute',
+            volume ? RiVolumeUpLine : RiVolumeMuteLine,
+            () => {
+              audio.muted = !audio.muted
+              if (!audio.volume) {
+                audio.volume = 0.5
+                audio.muted = false
+              }
+            },
+            !volume,
+            !track || !audio,
+            { 'aria-pressed': !volume },
+          )}
           <input
             aria-label={t('ocarine.volume')}
             type="range"

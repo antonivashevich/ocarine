@@ -144,11 +144,10 @@ describe('Home music cards', () => {
       ),
     )
   })
-  it('starts the available mix from Pulse', async () => {
+  it('starts the available mix immediately from Pulse without opening a modal', async () => {
     await openHome()
     fireEvent.click(screen.getByRole('button', { name: 'ocarine.playPulse' }))
-    expect(dispatch).not.toHaveBeenCalled()
-    fireEvent.click(await screen.findByText('pulse.skip'))
+    expect(screen.queryByRole('dialog')).toBeNull()
     await waitFor(() =>
       expect(dispatch).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -166,7 +165,6 @@ describe('Home music cards', () => {
     provider.pulseMix.mockResolvedValue({ data: [] })
     await openHome()
     fireEvent.click(screen.getByText('ocarine.playPulse'))
-    fireEvent.click(await screen.findByText('pulse.skip'))
     expect(await screen.findByText('pulse.exhausted')).toBeVisible()
     expect(dispatch).not.toHaveBeenCalled()
   })

@@ -17,7 +17,7 @@ import { preferences, defaults } from '../pulse/session'
 import { keyMap } from '../hotkeys'
 import { makeStyles } from '@material-ui/core/styles'
 
-const useStyles = makeStyles((theme) => ({
+const useStyles = makeStyles(() => ({
   toolbar: {
     display: 'flex',
     alignItems: 'center',
@@ -33,9 +33,9 @@ const useStyles = makeStyles((theme) => ({
     alignItems: 'center',
     justifyContent: 'center',
     listStyle: 'none',
-    padding: theme.spacing(0.5),
+    padding: 0,
     margin: 0,
-    height: 24,
+    height: 40,
   },
   button: {
     width: '2.5rem',
@@ -46,14 +46,14 @@ const useStyles = makeStyles((theme) => ({
     padding: 0,
   },
   mobileButton: {
-    width: 24,
-    height: 24,
+    width: 40,
+    height: 40,
     padding: 0,
     margin: 0,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    fontSize: '18px',
+    fontSize: '20px',
   },
   mobileIcon: {
     fontSize: '18px',
@@ -117,6 +117,8 @@ const PlayerToolbar = ({ id, isRadio }) => {
       size={isDesktop ? 'small' : undefined}
       onClick={handleSaveQueue}
       disabled={isRadio}
+      aria-label={t('ocarine.save')}
+      title={t('ocarine.save')}
       data-testid="save-queue-button"
       className={buttonClass}
     >

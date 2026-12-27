@@ -80,6 +80,13 @@ const useStyles = makeStyles(
     },
     artistName: {
       wordBreak: 'break-word',
+      minWidth: 0,
+    },
+    titleRow: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: theme.spacing(0.5),
+      flexWrap: 'wrap',
     },
   }),
   { name: 'NDDesktopArtistDetails' },
@@ -115,21 +122,21 @@ const DesktopArtistDetails = ({
         </Card>
         <div className={classes.details}>
           <CardContent className={classes.content}>
-            <Typography
-              component="h5"
-              variant="h5"
-              className={classes.artistName}
-            >
-              {title}
+            <div className={classes.titleRow}>
+              <Typography
+                component="h5"
+                variant="h5"
+                className={classes.artistName}
+              >
+                {title}
+              </Typography>
               <LoveButton
                 className={classes.loveButton}
                 record={record}
                 resource={'artist'}
                 size={'default'}
-                aria-label="artist context menu"
-                color="primary"
               />
-            </Typography>
+            </div>
             {metaParts.length > 0 && (
               <Typography variant="body2" className={classes.metaLine}>
                 {metaParts.join(' · ')}

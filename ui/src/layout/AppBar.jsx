@@ -129,10 +129,12 @@ const CustomUserMenu = ({ onClick, ...rest }) => {
 
   return (
     <>
-      {config.devActivityPanel &&
-        permissions === 'admin' &&
-        config.enableNowPlaying && <NowPlayingPanel />}
-      {config.devActivityPanel && permissions === 'admin' && <ActivityPanel />}
+      {config.devActivityPanel && permissions === 'admin' && (
+        <span className="oc-header-admin-tools">
+          {config.enableNowPlaying && <NowPlayingPanel />}
+          <ActivityPanel />
+        </span>
+      )}
       <UserMenu {...rest}>
         <PersonalMenu sidebarIsOpen={true} onClick={onClick} />
         {config.enableQuickConnect && (

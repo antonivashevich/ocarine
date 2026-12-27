@@ -41,11 +41,11 @@ const useStyles = makeStyles(
     root: {
       [theme.breakpoints.down('xs')]: {
         padding: '0.7em',
-        minWidth: '20em',
+        minWidth: 0,
       },
       [theme.breakpoints.up('sm')]: {
         padding: '1em',
-        minWidth: '32em',
+        minWidth: 0,
       },
     },
     cardContents: {
@@ -102,7 +102,15 @@ const useStyles = makeStyles(
       wordBreak: 'break-word',
       cursor: 'pointer',
     },
-    recordName: {},
+    recordName: {
+      minWidth: 0,
+    },
+    titleRow: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: theme.spacing(0.5),
+      flexWrap: 'wrap',
+    },
     recordArtist: {},
     recordMeta: {},
     genreList: {
@@ -180,7 +188,7 @@ export const Details = (props) => {
 
   // Get label for the main date display
   const getDateLabel = () => {
-    if (isXsmall) return '♫'
+    if (isXsmall) return isOriginalDate ? translate('ocarine.origShort') : null
     if (isOriginalDate) return translate('resources.album.fields.originalDate')
     return null
   }
@@ -188,7 +196,7 @@ export const Details = (props) => {
   // Get label for release date display
   const getReleaseDateLabel = () => {
     if (!isXsmall) return translate('resources.album.fields.releaseDate')
-    if (showDate) return '○'
+    if (showDate) return translate('ocarine.relShort')
     return null
   }
 
@@ -238,11 +246,7 @@ const AlbumDetails = (props) => {
         `${translate(`resources.artist.roles.${role}`, { smart_count: list.length, _: role })}: ${list.map((p) => p.name).join(', ')}`,
     )
 
-  let notes = albumInfo?.notes || record.notes
-
-  if (notes) {
-    notes += '..'
-  }
+  const notes = albumInfo?.notes || record.notes
 
   useEffect(() => {
     subsonic
@@ -280,20 +284,20 @@ const AlbumDetails = (props) => {
         </div>
         <div className={classes.details}>
           <CardContent className={classes.content}>
-            <Typography
-              variant={isDesktop ? 'h5' : 'h6'}
-              className={classes.recordName}
-            >
-              {record.name}
+            <div className={classes.titleRow}>
+              <Typography
+                variant={isDesktop ? 'h5' : 'h6'}
+                className={classes.recordName}
+              >
+                {record.name}
+              </Typography>
               <LoveButton
                 className={classes.loveButton}
                 record={record}
                 resource={'album'}
                 size={isDesktop ? 'default' : 'small'}
-                aria-label="love"
-                color="primary"
               />
-            </Typography>
+            </div>
             <Typography component={'h6'} className={classes.recordArtist}>
               {record?.tags?.['albumversion']}
             </Typography>

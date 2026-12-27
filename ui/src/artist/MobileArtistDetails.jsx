@@ -19,11 +19,11 @@ const useStyles = makeStyles(
     bgContainer: {
       display: 'flex',
       height: '15rem',
-      width: '100vw',
+      width: '100%',
       padding: 'unset',
       backdropFilter: 'blur(1px)',
       backgroundPosition: '50% 30%',
-      background: `linear-gradient(to bottom, rgba(52 52 52 / 72%), rgba(21 21 21))`,
+      background: `linear-gradient(to bottom, rgba(21 21 28 / 78%), var(--oc-canvas, #000000))`,
     },
     link: {
       margin: '1px',
@@ -76,6 +76,13 @@ const useStyles = makeStyles(
     },
     artistName: {
       wordBreak: 'break-word',
+      minWidth: 0,
+    },
+    titleRow: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: theme.spacing(0.5),
+      flexWrap: 'wrap',
     },
   }),
   { name: 'NDMobileArtistDetails' },
@@ -107,21 +114,21 @@ const MobileArtistDetails = ({ biography, record, genres = [] }) => {
             />
           </Card>
           <div className={classes.details}>
-            <Typography
-              component="h5"
-              variant="h5"
-              className={classes.artistName}
-            >
-              {title}
+            <div className={classes.titleRow}>
+              <Typography
+                component="h5"
+                variant="h5"
+                className={classes.artistName}
+              >
+                {title}
+              </Typography>
               <LoveButton
                 className={classes.loveButton}
                 record={record}
                 resource={'artist'}
                 size={'small'}
-                aria-label="love"
-                color="primary"
               />
-            </Typography>
+            </div>
             {metaParts.length > 0 && (
               <Typography
                 variant="caption"
