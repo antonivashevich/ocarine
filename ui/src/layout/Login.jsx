@@ -83,6 +83,8 @@ const EmailRegistration = ({ onCancel, onLogin, loading }) => {
   const submit = async (verify, fields) => {
     const address = email.trim().toLowerCase()
     const body = { email: address }
+    const website = fields?.get('website')
+    if (website) body.website = website
     if (verify) {
       body.code = fields.get('code')
       body.password = fields.get('password')
@@ -139,6 +141,23 @@ const EmailRegistration = ({ onCancel, onLogin, loading }) => {
           {translate(
             sent ? 'ra.auth.registration_sent' : 'ra.auth.registration_intro',
           )}
+        </div>
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            left: '-9999px',
+            width: 1,
+            height: 1,
+            overflow: 'hidden',
+          }}
+        >
+          <input
+            tabIndex={-1}
+            autoComplete="off"
+            name="website"
+            defaultValue=""
+          />
         </div>
         <label>
           {translate('ra.auth.registration_email')}
@@ -217,7 +236,208 @@ const EmailRegistration = ({ onCancel, onLogin, loading }) => {
   )
 }
 
-const FormLogin = ({ loading, handleSubmit, authError, onClearError }) => {
+const PasswordReset = ({ onCancel, loading }) => {
+  const translate = useTranslate()
+  const [email, setEmail] = useState('')
+  const [sent, setSent] = useState(false)
+  const [done, setDone] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const disabled = busy || loading
+
+  const submit = async (event) => {
+    event.preventDefault()
+    const fields = new FormData(event.currentTarget)
+    const address = email.trim().toLowerCase()
+    const body = { email: address }
+    const website = fields.get('website')
+    if (website) body.website = website
+    if (sent) {
+      body.code = fields.get('code')
+      body.password = fields.get('password')
+      if (body.password !== fields.get('confirmPassword')) {
+        setError('ra.validation.passwordDoesNotMatch')
+        return
+      }
+    }
+    setBusy(true)
+    setError('')
+    try {
+      const response = await fetch(
+        baseUrl('/auth/password/reset/' + (sent ? 'verify' : 'code')),
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+      )
+      if (!response.ok) {
+        const map = {
+          400: 'registration_password',
+          401: 'registration_invalid',
+          429: 'registration_limit',
+        }
+        setError('ra.auth.' + (map[response.status] || 'registration_failed'))
+      } else if (sent) {
+        setDone(true)
+      } else {
+        setEmail(address)
+        setSent(true)
+      }
+    } catch {
+      setError('errors.network_error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <AuthPanel title={translate('ra.auth.reset_password')}>
+      {done ? (
+        <>
+          <div role="status">{translate('ra.auth.reset_done')}</div>
+          <button type="button" onClick={onCancel}>
+            {translate('ra.auth.registration_back')}
+          </button>
+        </>
+      ) : (
+        <form onSubmit={submit}>
+          <div role="status">
+            {translate(sent ? 'ra.auth.reset_sent' : 'ra.auth.reset_intro')}
+          </div>
+          <div
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              left: '-9999px',
+              width: 1,
+              height: 1,
+              overflow: 'hidden',
+            }}
+          >
+            <input
+              tabIndex={-1}
+              autoComplete="off"
+              name="website"
+              defaultValue=""
+            />
+          </div>
+          <label>
+            {translate('ra.auth.registration_email')}
+            <input
+              required
+              type="email"
+              autoComplete="email"
+              name="email"
+              value={email}
+              disabled={disabled || sent}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </label>
+          {sent && (
+            <>
+              <label>
+                {translate('ra.auth.registration_code')}
+                <input
+                  required
+                  autoFocus
+                  name="code"
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                />
+              </label>
+              <label>
+                {translate('ra.auth.password')}
+                <input
+                  required
+                  type="password"
+                  autoComplete="new-password"
+                  name="password"
+                  minLength={12}
+                />
+              </label>
+              <label>
+                {translate('ra.auth.confirmPassword')}
+                <input
+                  required
+                  type="password"
+                  autoComplete="new-password"
+                  name="confirmPassword"
+                />
+              </label>
+            </>
+          )}
+          {error && <div role="alert">{translate(error)}</div>}
+          <button type="submit" disabled={disabled}>
+            {translate(
+              sent ? 'ra.auth.reset_confirm' : 'ra.auth.registration_send',
+            )}
+          </button>
+          <button type="button" disabled={disabled} onClick={onCancel}>
+            {translate('ra.auth.registration_back')}
+          </button>
+        </form>
+      )}
+    </AuthPanel>
+  )
+}
+
+const TwoFactorStep = ({
+  challenge,
+  username,
+  loading,
+  authError,
+  onSubmit,
+  onCancel,
+}) => {
+  const translate = useTranslate()
+  const [code, setCode] = useState('')
+  return (
+    <AuthPanel title={translate('ra.auth.two_factor_title')}>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (loading || !code.trim()) return
+          onSubmit({ challenge, code: code.trim(), username })
+        }}
+      >
+        <div role="status">
+          {translate('ra.auth.two_factor_prompt', { username })}
+        </div>
+        <label>
+          {translate('ra.auth.two_factor_code')}
+          <input
+            autoFocus
+            required
+            name="code"
+            autoComplete="one-time-code"
+            disabled={loading}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+          />
+        </label>
+        {authError && <div role="alert">{translate(authError)}</div>}
+        <button type="submit" disabled={loading}>
+          {translate('ra.auth.two_factor_verify')}
+        </button>
+        <button type="button" disabled={loading} onClick={onCancel}>
+          {translate('ra.auth.registration_back')}
+        </button>
+      </form>
+    </AuthPanel>
+  )
+}
+
+const FormLogin = ({
+  loading,
+  handleSubmit,
+  authError,
+  onClearError,
+  twoFactor,
+  onCancelTwoFactor,
+}) => {
   const [step, setStep] = useState('account')
   const [username, setUsername] = useState('')
   const [error, setError] = useState(false)
@@ -248,6 +468,22 @@ const FormLogin = ({ loading, handleSubmit, authError, onClearError }) => {
     handleSubmit({ username, password })
   }
 
+  if (twoFactor?.challenge) {
+    return (
+      <TwoFactorStep
+        challenge={twoFactor.challenge}
+        username={twoFactor.username || username}
+        loading={loading}
+        authError={authError}
+        onSubmit={handleSubmit}
+        onCancel={() => {
+          onCancelTwoFactor?.()
+          changeStep('account')
+        }}
+      />
+    )
+  }
+
   if (step === 'register') {
     return (
       <EmailRegistration
@@ -255,6 +491,12 @@ const FormLogin = ({ loading, handleSubmit, authError, onClearError }) => {
         onLogin={handleSubmit}
         loading={loading}
       />
+    )
+  }
+
+  if (step === 'reset') {
+    return (
+      <PasswordReset onCancel={() => changeStep('account')} loading={loading} />
     )
   }
 
@@ -407,6 +649,17 @@ const FormLogin = ({ loading, handleSubmit, authError, onClearError }) => {
               </button>
             </div>
           )}
+          {config.passwordResetEnabled && (
+            <div className="oc-register">
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => changeStep('reset')}
+              >
+                {translate('ra.auth.forgot_password')}
+              </button>
+            </div>
+          )}
         </>
       )}
       <Notification />
@@ -480,6 +733,7 @@ const FormSignUp = ({ loading, handleSubmit, validate }) => {
 const Login = ({ location }) => {
   const [loading, setLoading] = useState(false)
   const [authError, setAuthError] = useState('')
+  const [twoFactor, setTwoFactor] = useState(config.socialTwoFactor || null)
   const translate = useTranslate()
   const notify = useNotify()
   const login = useLogin()
@@ -502,6 +756,14 @@ const Login = ({ location }) => {
       dispatch(clearQueue())
       login(auth, location.state ? location.state.nextPathname : '/').catch(
         (error) => {
+          if (error?.twoFactorRequired && error?.challenge) {
+            setLoading(false)
+            setTwoFactor({
+              challenge: error.challenge,
+              username: error.username || auth.username,
+            })
+            return
+          }
           const message =
             typeof error === 'string'
               ? error
@@ -564,6 +826,8 @@ const Login = ({ location }) => {
         handleSubmit={handleSubmit}
         loading={loading}
         authError={authError}
+        twoFactor={twoFactor}
+        onCancelTwoFactor={() => setTwoFactor(null)}
         onClearError={() => setAuthError('')}
       />
     </main>

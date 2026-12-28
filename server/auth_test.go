@@ -364,6 +364,18 @@ var _ = Describe("Auth", func() {
 			return w.Code
 		}
 
+		It("requires a verified session for enrolled proxy users", func() {
+			store := persistence.NewAdminStoreFromDB(db.Db())
+			Expect(store.SaveTOTPPending(ctx, "u1", "JBSWY3DPEHPK3PXP")).To(Succeed())
+			Expect(store.EnableTOTP(ctx, "u1", 1, nil)).To(Succeed())
+			Expect(serve("same-origin")).To(Equal(http.StatusUnauthorized))
+			r := httptest.NewRequestWithContext(request.WithReverseProxyIp(ctx, "192.168.0.42"), http.MethodGet, "/app/", nil)
+			r.Header.Set("Remote-User", "johndoe")
+			payload := handleLoginFromHeaders(ds, r)
+			Expect(payload["challenge"]).NotTo(BeEmpty())
+			Expect(payload).NotTo(HaveKey("subsonicToken"))
+		})
+
 		It("accepts the user header on a same-origin request", func() {
 			Expect(serve("same-origin")).To(Equal(http.StatusOK))
 		})

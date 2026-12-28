@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({ resources: [] }))
 vi.mock('react-admin', () => ({
   AppBar: ({ userMenu }) => <div data-testid="appbar">{userMenu}</div>,
   MenuItemLink: ({ primaryText }) => <div>{primaryText}</div>,
+  useNotify: () => vi.fn(),
   useTranslate: () => (x) => x,
   usePermissions: () => ({ permissions: 'admin' }),
   getResources: () => mocks.resources,

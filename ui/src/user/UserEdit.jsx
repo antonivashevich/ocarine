@@ -1,9 +1,12 @@
+import { hasAdminRole, withRolePermissions } from './role'
 import React, { useCallback } from 'react'
 import { makeStyles } from '@material-ui/core/styles'
 import {
   TextInput,
   BooleanInput,
+  NumberInput,
   PasswordInput,
+  SelectInput,
   Edit,
   required,
   email,
@@ -19,8 +22,9 @@ import {
   usePermissions,
   useRecordContext,
 } from 'react-admin'
-import { Typography } from '@material-ui/core'
+import { Button, Typography } from '@material-ui/core'
 import { ReadOnlyDateField, Title } from '../common'
+import { adminFetch } from '../admin/api'
 import DeleteUserButton from './DeleteUserButton'
 import { LibrarySelectionField } from './LibrarySelectionField.jsx'
 import { validateUserForm } from './userValidation'
@@ -64,6 +68,38 @@ const NewPasswordInput = ({ formData, ...rest }) => {
   ) : null
 }
 
+const ResetTwoFactorButton = () => {
+  const record = useRecordContext()
+  const translate = useTranslate()
+  const notify = useNotify()
+  const refresh = useRefresh()
+  if (!record?.twoFactorEnabled) return null
+  const handleReset = async () => {
+    try {
+      await adminFetch(
+        `/api/admin/users/${encodeURIComponent(record.id)}/reset-2fa`,
+        {
+          method: 'POST',
+        },
+      )
+      notify('ocarine.security.twoFactorReset', 'info')
+      refresh()
+    } catch {
+      notify('ocarine.security.requestFailed', 'warning')
+    }
+  }
+  return (
+    <Button
+      variant="outlined"
+      color="secondary"
+      onClick={handleReset}
+      style={{ marginBottom: 16 }}
+    >
+      {translate('ocarine.security.resetTwoFactor')}
+    </Button>
+  )
+}
+
 const UserEdit = (props) => {
   const { permissions } = props
   const translate = useTranslate()
@@ -86,7 +122,7 @@ const UserEdit = (props) => {
           {
             type: 'update',
             resource: 'user',
-            payload: { id: values.id, data: values },
+            payload: { id: values.id, data: withRolePermissions(values) },
           },
           { returnPromise: true },
         )
@@ -147,17 +183,38 @@ const UserEdit = (props) => {
         </FormDataConsumer>
 
         {permissions === 'admin' && (
-          <BooleanInput source="isAdmin" initialValue={false} />
+          <SelectInput
+            source="role"
+            choices={[
+              { id: 'user', name: translate('ocarine.roles.user') },
+              {
+                id: 'contributor',
+                name: translate('ocarine.roles.contributor'),
+              },
+              { id: 'moderator', name: translate('ocarine.roles.moderator') },
+              { id: 'admin', name: translate('ocarine.roles.admin') },
+              { id: 'owner', name: translate('ocarine.roles.owner') },
+            ]}
+          />
         )}
+        {permissions === 'admin' && (
+          <NumberInput
+            source="uploadQuotaBytes"
+            helperText={translate(
+              'resources.user.helperTexts.uploadQuotaBytes',
+            )}
+          />
+        )}
+        {permissions === 'admin' && <ResetTwoFactorButton />}
 
         {/* Conditional Library Selection for Admin Users Only */}
         {permissions === 'admin' && (
           <FormDataConsumer>
             {({ formData }) => (
               <>
-                {!formData.isAdmin && <LibrarySelectionField />}
+                {!hasAdminRole(formData) && <LibrarySelectionField />}
 
-                {formData.isAdmin && (
+                {hasAdminRole(formData) && (
                   <Typography
                     variant="body2"
                     color="textSecondary"

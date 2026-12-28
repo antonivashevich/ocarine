@@ -16,7 +16,7 @@ Open [local Ocarine](http://127.0.0.1:4534/app/) and initialize the administrato
 
 ## Operational gates
 
-A missing directory fails the bind mount. An empty directory after a disconnected mount can still look valid. Stop the service before planned unmounts. Automatic scan suspension, cache fallback and reconnect are pending. Test an unexpected outage without risking the live catalog before production use.
+A missing directory fails the bind mount. An empty directory after a disconnected mount can still look valid. Stop the service before planned unmounts. The scanner suspends a library when its root is unreadable or unexpectedly empty and preserves unvisited folders after a directory read failure. Cache fallback and automatic reconnect are pending. Test an unexpected outage without risking the live catalog before production use.
 
 For remote access, plan an HTTPS reverse proxy on the operator's domain and separate admin access restrictions. Verify [security controls](SECURITY.md) before exposure.
 

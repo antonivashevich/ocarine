@@ -69,6 +69,10 @@ func (api *Router) routes() http.Handler {
 		r.Use(server.Authenticator(api.ds))
 		r.Use(server.JWTRefresher)
 		r.Use(server.UpdateLastAccessMiddleware(api.ds))
+		r.Group(func(r chi.Router) {
+			api.addSecurityRoute(r)
+		})
+		r.Use(server.RequireEnrollment)
 		rx(r, "/user", api.users.Repository(), true)
 		rx(r, "/song", api.ds.MediaFile(), false)
 		r.Post("/pulse/mix", api.pulseMix)
@@ -101,6 +105,7 @@ func (api *Router) routes() http.Handler {
 		api.addQuickConnectRoute(r)
 
 		r.With(adminOnlyMiddleware).Group(func(r chi.Router) {
+			api.addAdminRoute(r)
 			api.addInspectRoute(r)
 			api.addConfigRoute(r)
 			api.addUserLibraryRoute(r)

@@ -90,12 +90,17 @@ func serveIndex(ds model.DataStore, fs fs.FS, shareInfo *model.Share) http.Handl
 			appConfig["loginBackgroundURL"] = path.Join(conf.Server().BasePath, conf.Server().UILoginBackgroundURL)
 		}
 		auth := handleLoginFromHeaders(ds, r)
-		if auth != nil {
+		if auth["challenge"] != nil {
+			appConfig["socialTwoFactor"] = auth
+		} else if auth != nil {
 			appConfig["auth"] = auth
 		} else if shareInfo == nil && !firstTime {
 			socialIndex(w, r, ds, appConfig)
-			if _, enabled := registrationSettings(); enabled {
+			if _, enabled := registrationSettings(r.Context()); enabled {
 				appConfig["emailRegistration"] = true
+			}
+			if _, ok := mailFileSettings(); ok {
+				appConfig["passwordResetEnabled"] = true
 			}
 		}
 		appConfigJson, err := json.Marshal(appConfig)

@@ -38,7 +38,7 @@ var _ = Describe("Email registration", func() {
 		data, err := json.Marshal(map[string]string{"email": address, "password": password, "code": pin})
 		Expect(err).NotTo(HaveOccurred())
 		w := httptest.NewRecorder()
-		req := httptest.NewRequest("POST", "/", strings.NewReader(string(data)))
+		req := httptest.NewRequestWithContext(ctx, "POST", "/", strings.NewReader(string(data)))
 		req.Header.Set("Content-Type", "application/json")
 		s.handler(verify)(w, req)
 		return w.Code
@@ -103,7 +103,7 @@ var _ = Describe("Email registration", func() {
 		defer fixture.Close()
 		pool := x509.NewCertPool()
 		pool.AddCert(fixture.Certificate())
-		listener, err := net.Listen("tcp", "127.0.0.1:0")
+		listener, err := (&net.ListenConfig{}).Listen(GinkgoT().Context(), "tcp", "127.0.0.1:0")
 		Expect(err).NotTo(HaveOccurred())
 		defer listener.Close()
 		message := make(chan string, 1)

@@ -81,6 +81,7 @@ func userClaims(u *model.User, audience []string) Claims {
 		IssuedAt: time.Now(),
 		UserID:   u.ID,
 		IsAdmin:  u.IsAdmin,
+		Role:     u.EffectiveRole(),
 		Epoch:    u.TokenEpoch,
 		Audience: audience,
 	}
@@ -92,6 +93,16 @@ func CreateToken(u *model.User) (string, error) {
 		return "", err
 	}
 
+	return TouchToken(token)
+}
+
+func CreateSessionToken(u *model.User, sessionID string) (string, error) {
+	claims := userClaims(u, nil)
+	claims.SessionID = sessionID
+	token, _, err := TokenAuth.Encode(claims.ToMap())
+	if err != nil {
+		return "", err
+	}
 	return TouchToken(token)
 }
 

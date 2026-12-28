@@ -341,8 +341,32 @@ export const SongDatagrid = ({
   ...rest
 }) => {
   const classes = useStyles()
+  const [table, setTable] = useState(null)
+  React.useEffect(() => {
+    if (!table) return
+    // React Admin 3 labels the Material UI wrapper instead of its native checkbox.
+    const moveLabels = () => {
+      table
+        .querySelectorAll('.select-item[aria-label], .select-all[aria-label]')
+        .forEach((wrapper) => {
+          const input = wrapper.querySelector('input[type="checkbox"]')
+          if (!input) return
+          input.setAttribute('aria-label', wrapper.getAttribute('aria-label'))
+          wrapper.removeAttribute('aria-label')
+        })
+    }
+    moveLabels()
+    const observer = new MutationObserver(moveLabels)
+    observer.observe(table, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ['aria-label'],
+    })
+    return () => observer.disconnect()
+  }, [table])
   return (
     <Datagrid
+      ref={setTable}
       className={classes.headerStyle}
       isRowSelectable={(r) => !r?.missing}
       {...rest}

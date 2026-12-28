@@ -8,15 +8,18 @@ import (
 )
 
 type User struct {
-	ID           string     `structs:"id" json:"id"`
-	UserName     string     `structs:"user_name" json:"userName"`
-	Name         string     `structs:"name" json:"name"`
-	Email        string     `structs:"email" json:"email"`
-	IsAdmin      bool       `structs:"is_admin" json:"isAdmin"`
-	LastLoginAt  *time.Time `structs:"last_login_at" json:"lastLoginAt"`
-	LastAccessAt *time.Time `structs:"last_access_at" json:"lastAccessAt"`
-	CreatedAt    time.Time  `structs:"created_at" json:"createdAt"`
-	UpdatedAt    time.Time  `structs:"updated_at" json:"updatedAt"`
+	ID               string     `structs:"id" json:"id"`
+	UserName         string     `structs:"user_name" json:"userName"`
+	Name             string     `structs:"name" json:"name"`
+	Email            string     `structs:"email" json:"email"`
+	IsAdmin          bool       `structs:"is_admin" json:"isAdmin"`
+	Role             string     `structs:"role" json:"role"`
+	UploadQuotaBytes *int64     `structs:"upload_quota_bytes" json:"uploadQuotaBytes"`
+	TwoFactorEnabled bool       `structs:"-" db:"totp_enabled" json:"twoFactorEnabled"`
+	LastLoginAt      *time.Time `structs:"last_login_at" json:"lastLoginAt"`
+	LastAccessAt     *time.Time `structs:"last_access_at" json:"lastAccessAt"`
+	CreatedAt        time.Time  `structs:"created_at" json:"createdAt"`
+	UpdatedAt        time.Time  `structs:"updated_at" json:"updatedAt"`
 	// Smart-playlist criteria JSON; matching songs are not sent to external scrobblers
 	ScrobbleFilter string `structs:"scrobble_filter" json:"scrobbleFilter"`
 

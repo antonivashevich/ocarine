@@ -42,6 +42,7 @@ const PlaylistMenuItemLink = ({ pls, sidebarIsOpen }) => {
 
   return (
     <MenuItemLink
+      role="link"
       to={`/playlist/${pls.id}/show`}
       primaryText={
         <OverflowTooltip title={pls.name} placement="right">

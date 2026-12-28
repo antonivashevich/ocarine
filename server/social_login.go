@@ -21,7 +21,6 @@ import (
 	"github.com/lestrrat-go/jwx/v3/jwk"
 	"github.com/lestrrat-go/jwx/v3/jwt"
 	"github.com/navidrome/navidrome/conf"
-	"github.com/navidrome/navidrome/core/auth"
 	"github.com/navidrome/navidrome/model"
 )
 
@@ -37,7 +36,7 @@ type socialConfig struct {
 	Google, Apple socialProvider
 }
 
-func readSocialConfig() socialConfig {
+func readRawSocialConfig() socialConfig {
 	var cfg socialConfig
 	b, err := os.ReadFile(filepath.Join(conf.Server().DataFolder.String(), "social-login.json"))
 	if err != nil || json.Unmarshal(b, &cfg) != nil {
@@ -61,6 +60,18 @@ func readSocialConfig() socialConfig {
 	cfg.Apple.authorize = cfg.Apple.issuer + "/auth/authorize"
 	cfg.Apple.token = cfg.Apple.issuer + "/auth/token"
 	cfg.Apple.keys = cfg.Apple.issuer + "/auth/keys"
+	return cfg
+}
+
+func readSocialConfig(ctx context.Context) socialConfig {
+	cfg := readRawSocialConfig()
+	policy := adminStore().LoadAuthPolicy(ctx)
+	if !policy.GoogleEnabled {
+		cfg.Google = socialProvider{}
+	}
+	if !policy.AppleEnabled {
+		cfg.Apple = socialProvider{}
+	}
 	return cfg
 }
 
@@ -93,12 +104,12 @@ func (cfg socialConfig) callback(name string) string {
 
 func (cfg socialConfig) setCookie(w http.ResponseWriter, name, value string, seconds int) {
 	http.SetCookie(w, &http.Cookie{Name: cfg.cookieName(name), Value: value, Path: "/",
-		HttpOnly: true, Secure: strings.HasPrefix(cfg.Origin, "https://"),
+		HttpOnly: true, Secure: true,
 		SameSite: http.SameSiteLaxMode, MaxAge: seconds})
 }
 
 func startSocialLogin(w http.ResponseWriter, r *http.Request) {
-	cfg := readSocialConfig()
+	cfg := readSocialConfig(r.Context())
 	name := chi.URLParam(r, "provider")
 	p, ok := cfg.providers()[name]
 	if !ok {
@@ -162,7 +173,7 @@ func (p socialProvider) exchange(ctx context.Context, a loginAttempt, code strin
 	var reply struct {
 		IDToken string `json:"id_token"`
 	}
-	if res.StatusCode != 200 || json.NewDecoder(io.LimitReader(res.Body, 65536)).Decode(&reply) != nil || reply.IDToken == "" {
+	if res.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(res.Body, 65536)).Decode(&reply) != nil || reply.IDToken == "" {
 		return "", errors.New("identity exchange failed")
 	}
 	keys, err := jwk.Fetch(ctx, p.keys)
@@ -173,7 +184,7 @@ func (p socialProvider) exchange(ctx context.Context, a loginAttempt, code strin
 }
 
 func socialCallback(w http.ResponseWriter, r *http.Request) {
-	cfg := readSocialConfig()
+	cfg := readSocialConfig(r.Context())
 	name := chi.URLParam(r, "provider")
 	p, ok := cfg.providers()[name]
 	if !ok {
@@ -187,7 +198,7 @@ func socialCallback(w http.ResponseWriter, r *http.Request) {
 	cookie, err := r.Cookie(cfg.cookieName("nd_login"))
 	if !found || err != nil || item.Value().browser != cookie.Value ||
 		item.Value().provider != name || item.Value().clientID != p.ClientID || item.Value().callback != cfg.callback(name) {
-		http.Error(w, http.StatusText(400), 400)
+		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
 		return
 	}
 	cfg.setCookie(w, "nd_login", "", -1)
@@ -205,7 +216,7 @@ func socialCallback(w http.ResponseWriter, r *http.Request) {
 }
 
 func socialIndex(w http.ResponseWriter, r *http.Request, ds model.DataStore, app map[string]any) {
-	cfg := readSocialConfig()
+	cfg := readSocialConfig(r.Context())
 	providers := cfg.providers()
 	var names []string
 	for _, name := range []string{"google", "apple"} {
@@ -234,6 +245,7 @@ func socialIndex(w http.ResponseWriter, r *http.Request, ds model.DataStore, app
 	}
 	id := p.Users[result.subject]
 	if id == "" {
+		_ = adminStore().RecordAudit(r.Context(), "", result.provider, "auth.social.unlinked_rejected", "provider", result.provider, clientIP(r), nil)
 		app["socialSubject"] = result.subject
 		return
 	}
@@ -246,15 +258,27 @@ func socialIndex(w http.ResponseWriter, r *http.Request, ds model.DataStore, app
 	if err != nil || user == nil || user.ID != id {
 		return
 	}
-	token, err := auth.CreateToken(user)
-	if err != nil {
+	// Never let social sign-in bypass an enrolled 2FA factor.
+	if user.TwoFactorEnabled {
+		ticket, err := createTwoFactorChallenge(user, result.provider, clientIP(r))
+		if err != nil {
+			return
+		}
+		delete(app, "socialError")
+		app["socialTwoFactor"] = map[string]any{
+			"challenge": ticket,
+			"provider":  result.provider,
+			"username":  user.UserName,
+		}
 		return
 	}
 	if err = ds.User().UpdateLastLoginAt(ctx, id); err != nil {
 		return
 	}
-	payload := buildAuthPayload(user)
-	payload["token"] = token
+	payload, status, _ := issueSessionPayload(ctx, user, result.provider, r)
+	if status != http.StatusOK {
+		return
+	}
 	delete(app, "socialError")
 	app["socialAuth"] = payload
 }

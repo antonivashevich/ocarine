@@ -122,6 +122,22 @@ func (r *userRepository) Put(ctx context.Context, u *model.User) error {
 		_ = r.encryptPassword(ctx, u)
 		ctx = log.WithSecrets(ctx, u.NewPassword)
 	}
+	if u.Role == "" {
+		if u.IsAdmin {
+			u.Role = model.RoleAdmin
+		} else {
+			u.Role = model.RoleUser
+		}
+	} else {
+		u.Role = model.NormalizeRole(u.Role)
+		// CLI and existing callers can change only IsAdmin on a loaded user.
+		if u.IsAdmin && !model.IsAdminRole(u.Role) {
+			u.Role = model.RoleAdmin
+		} else if !u.IsAdmin && u.Role == model.RoleAdmin {
+			u.Role = model.RoleUser
+		}
+	}
+	u.IsAdmin = model.IsAdminRole(u.Role)
 	values, err := toSQLArgs(*u)
 	if err != nil {
 		return fmt.Errorf("error converting user to SQL args: %w", err)
@@ -262,6 +278,15 @@ func (r *userRepository) Save(ctx context.Context, u *model.User) (string, error
 		return "", rest.ErrPermissionDenied
 	}
 	u.ID = ""
+	if err := validateRoleAndQuota(u); err != nil {
+		return "", err
+	}
+	if u.Role != "" {
+		if model.NormalizeRole(u.Role) == model.RoleOwner && !usr.IsOwner() {
+			return "", rest.ErrPermissionDenied
+		}
+		u.IsAdmin = model.IsAdminRole(u.Role)
+	}
 	if err := validateUsernameUnique(ctx, r, u); err != nil {
 		return "", err
 	}
@@ -291,6 +316,40 @@ func (r *userRepository) Update(ctx context.Context, id string, entity model.Use
 	}
 	if err := r.requireRow(ctx, id); err != nil {
 		return err
+	}
+	existing, err := r.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	if !usr.IsAdmin {
+		u.Role = existing.EffectiveRole()
+		u.IsAdmin = existing.IsAdmin
+		u.UploadQuotaBytes = existing.UploadQuotaBytes
+	} else {
+		if u.Role == "" {
+			if existing.IsOwner() && u.IsAdmin {
+				u.Role = model.RoleOwner
+			} else if u.IsAdmin {
+				u.Role = model.RoleAdmin
+			} else {
+				u.Role = model.RoleUser
+			}
+		}
+		if err := validateRoleAndQuota(u); err != nil {
+			return err
+		}
+		targetRole := model.NormalizeRole(u.Role)
+		// Only owners may grant, modify, or remove the owner role.
+		if (existing.IsOwner() || targetRole == model.RoleOwner) && !usr.IsOwner() {
+			return rest.ErrPermissionDenied
+		}
+		if existing.IsOwner() && targetRole != model.RoleOwner {
+			if err := r.ensureAnotherOwnerExists(ctx, id); err != nil {
+				return err
+			}
+		}
+		u.Role = targetRole
+		u.IsAdmin = model.IsAdminRole(targetRole)
 	}
 
 	// Decrypt the user's existing password before validating. This is required otherwise the existing password entered by the user will never match.
@@ -382,12 +441,51 @@ func (r *userRepository) Delete(ctx context.Context, ids ...string) error {
 		return rest.ErrPermissionDenied
 	}
 	for _, id := range ids {
+		existing, err := r.Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if existing.IsOwner() {
+			if !usr.IsOwner() {
+				return rest.ErrPermissionDenied
+			}
+			if err := r.ensureAnotherOwnerExists(ctx, id); err != nil {
+				return err
+			}
+		}
 		if err := r.deleteByID(ctx, id); err != nil {
 			return err
 		}
 		if err := cleanupPluginUserReferences(r.db, id); err != nil {
 			log.Error(ctx, "Failed to cleanup plugin user references", "userID", id, err)
 		}
+	}
+	return nil
+}
+
+func validateRoleAndQuota(u *model.User) error {
+	errs := map[string]string{}
+	if u.Role != "" && !model.IsValidRole(u.Role) {
+		errs["role"] = "resources.user.validation.invalidRole"
+	}
+	if u.UploadQuotaBytes != nil && *u.UploadQuotaBytes < model.UploadQuotaUnlimited {
+		errs["uploadQuotaBytes"] = "resources.user.validation.invalidQuota"
+	}
+	if len(errs) > 0 {
+		return &rest.ValidationError{Errors: errs}
+	}
+	return nil
+}
+
+func (r *userRepository) ensureAnotherOwnerExists(ctx context.Context, excludeID string) error {
+	count, err := r.CountAll(ctx, model.QueryOptions{
+		Filters: And{Eq{"user.role": model.RoleOwner}, NotEq{"user.id": excludeID}},
+	})
+	if err != nil {
+		return err
+	}
+	if count == 0 {
+		return &rest.ValidationError{Errors: map[string]string{"role": "resources.user.validation.lastOwner"}}
 	}
 	return nil
 }

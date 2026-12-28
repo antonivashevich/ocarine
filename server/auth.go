@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/deluan/rest"
 	"github.com/go-chi/jwtauth/v5"
@@ -52,17 +53,28 @@ func doLogin(ds model.DataStore, username string, password string, w http.Respon
 	}
 	if user == nil {
 		log.Warn(r, "Unsuccessful login", "username", username, "request", r.Header)
+		_ = adminStore().RecordAudit(r.Context(), "", username, "auth.login.failed", "user", "", clientIP(r), nil)
 		_ = rest.RespondWithError(w, http.StatusUnauthorized, "Invalid username or password")
 		return
 	}
-
-	tokenString, err := auth.CreateToken(user)
-	if err != nil {
-		_ = rest.RespondWithError(w, http.StatusInternalServerError, "Unknown error authenticating user. Please try again")
+	if user.TwoFactorEnabled {
+		ticket, err := createTwoFactorChallenge(user, "password", clientIP(r))
+		if err != nil {
+			_ = rest.RespondWithError(w, http.StatusInternalServerError, "Unknown error authenticating user. Please try again")
+			return
+		}
+		_ = rest.RespondWithJSON(w, http.StatusOK, map[string]any{
+			"twoFactorRequired": true,
+			"challenge":         ticket,
+			"username":          user.UserName,
+		})
 		return
 	}
-	payload := buildAuthPayload(user)
-	payload["token"] = tokenString
+	payload, status, msg := issueSessionPayload(r.Context(), user, "password", r)
+	if status != http.StatusOK {
+		_ = rest.RespondWithError(w, status, msg)
+		return
+	}
 	_ = rest.RespondWithJSON(w, http.StatusOK, payload)
 }
 
@@ -72,11 +84,16 @@ func buildAuthPayload(user *model.User) map[string]any {
 		"name":     user.Name,
 		"username": user.UserName,
 		"isAdmin":  user.IsAdmin,
+		"role":     user.EffectiveRole(),
 	}
 	if conf.Server().EnableGravatar && user.Email != "" {
 		payload["avatar"] = gravatar.Url(user.Email, 50)
 	}
 
+	if model.IsAdminRole(user.EffectiveRole()) && !user.TwoFactorEnabled {
+		payload["twoFactorSetupRequired"] = true
+		return payload
+	}
 	bytes := make([]byte, 3)
 	_, err := rand.Read(bytes)
 	if err != nil {
@@ -262,6 +279,17 @@ func authenticateRequest(ctx context.Context, ds model.DataStore, r *http.Reques
 	return contextWithUser(ctx, ds, username)
 }
 
+func RequireEnrollment(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		user, ok := request.UserFrom(r.Context())
+		if ok && model.IsAdminRole(user.EffectiveRole()) && !user.TwoFactorEnabled {
+			_ = rest.RespondWithError(w, http.StatusForbidden, "Two-factor setup required")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 func Authenticator(ds model.DataStore) func(next http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -276,23 +304,26 @@ func Authenticator(ds model.DataStore) func(next http.Handler) http.Handler {
 	}
 }
 
-// tokenAllowed re-checks a JWT that actually identifies the resolved user. Header and
-// config auth carry no token, so they short-circuit to true.
+// tokenAllowed requires proof of the second factor even behind a trusted proxy.
 func tokenAllowed(ctx context.Context) bool {
-	token, _, err := jwtauth.FromContext(ctx)
-	if err != nil || token == nil {
-		return true
-	}
 	usr, ok := request.UserFrom(ctx)
 	if !ok {
-		return true
+		return false
+	}
+	token, _, err := jwtauth.FromContext(ctx)
+	if err != nil || token == nil {
+		return !usr.TwoFactorEnabled
 	}
 	claims := auth.ClaimsFromToken(token)
 	if !strings.EqualFold(claims.Subject, usr.UserName) {
-		return true
+		return !usr.TwoFactorEnabled
 	}
 	if err := auth.CheckClaims(claims, usr, auth.AudienceNative); err != nil {
 		log.Warn(ctx, "Native API: rejected token", "user", claims.Subject, err)
+		return false
+	}
+	if claims.SessionID != "" && !adminStore().IsSessionActive(ctx, claims.SessionID, usr.ID, time.Now().UTC()) {
+		log.Warn(ctx, "Native API: rejected revoked or expired session", "user", claims.Subject)
 		return false
 	}
 	return true
@@ -317,6 +348,10 @@ func (w *refreshingWriter) setToken() {
 		if err != nil {
 			log.Error(w.ctx, "Could not sign new token", err)
 			return
+		}
+		if claims.SessionID != "" {
+			now := time.Now().UTC()
+			adminStore().TouchSession(w.ctx, claims.SessionID, now, now.Add(conf.Server().SessionTimeout))
 		}
 		w.Header().Set(consts.UIAuthorizationHeader, newToken)
 	})
@@ -387,6 +422,9 @@ func handleLoginFromHeaders(ds model.DataStore, r *http.Request) map[string]any 
 			NewPassword: consts.PasswordAutogenPrefix + id.NewRandom(),
 			IsAdmin:     isFirstUser, // Make the first user an admin
 		}
+		if isFirstUser {
+			newUser.Role = model.RoleOwner
+		}
 		err := userRepo.Put(ctx, &newUser)
 		if err != nil {
 			log.Error(r, "Could not create new user", "user", username, err)
@@ -399,6 +437,13 @@ func handleLoginFromHeaders(ds model.DataStore, r *http.Request) map[string]any 
 		}
 	}
 
+	if user.TwoFactorEnabled {
+		ticket, err := createTwoFactorChallenge(user, "proxy", clientIP(r))
+		if err != nil {
+			return nil
+		}
+		return map[string]any{"challenge": ticket, "username": user.UserName, "provider": "proxy"}
+	}
 	err = userRepo.UpdateLastLoginAt(ctx, user.ID)
 	if err != nil {
 		log.Error(r, "Could not update LastLoginAt", "user", username, err)

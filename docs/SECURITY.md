@@ -6,7 +6,7 @@ These are release requirements. The initial local Compose instance does not impl
 
 Use [email verification](../EMAIL_REGISTRATION.md) and optional [Google and Apple sign-in](../SOCIAL_LOGIN.md). The administrator controls registration and provider availability. Preserve password recovery and verification mail while activity notifications are deferred. Keep credentials outside version control, images and diagnostic output.
 
-Require 2FA for owners and administrators. Offer it to other users. Verify session listing, single and global revocation, rate limits, bot protection, device limits and an administrative audit trail before public access. Restrict administrative routes on the server.
+Owners and administrators must enroll in 2FA before accessing the catalog or administrative routes. Save the recovery codes and sign in again after setup. Other users can enable 2FA in Security. Verify session listing, single and global revocation, rate limits, bot protection, device limits and an administrative audit trail before public access. Restrict administrative routes on the server.
 
 ## Initial role policy
 

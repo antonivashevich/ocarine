@@ -31,13 +31,15 @@ const useStyles = makeStyles(
       opacity: 0,
     },
     menuHeader: {
-      width: '100%',
+      flex: 1,
+      minWidth: 0,
     },
     headerText: {
       flexGrow: 1,
     },
     headerWrapper: {
       display: 'flex',
+      alignItems: 'center',
       '&:hover $actionIcon, &:focus-within $actionIcon': {
         opacity: 1,
       },
@@ -86,6 +88,11 @@ const SubMenu = ({
   const header = (
     <div className={classes.headerWrapper}>
       <MenuItem
+        component="button"
+        type="button"
+        role="button"
+        aria-expanded={isOpen}
+        tabIndex={0}
         dense={dense}
         button
         className={classes.menuHeader}
@@ -101,32 +108,32 @@ const SubMenu = ({
         >
           {translate(name)}
         </Typography>
-        {onSecondaryAction && sidebarIsOpen && (
-          <IconButton
-            size={'small'}
-            title={secondaryActionTitle}
-            aria-label={secondaryActionTitle}
-            aria-pressed={!!secondaryActionActive}
-            className={
-              isDesktop && !secondaryActionActive ? classes.actionIcon : null
-            }
-            onClick={handleSecondaryClick}
-          >
-            {secondaryActionIcon}
-          </IconButton>
-        )}
-        {onAction && sidebarIsOpen && (
-          <IconButton
-            size={'small'}
-            title={actionTitle || translate(name)}
-            aria-label={actionTitle || translate(name)}
-            className={isDesktop ? classes.actionIcon : null}
-            onClick={handleOnClick}
-          >
-            {actionIcon}
-          </IconButton>
-        )}
       </MenuItem>
+      {onSecondaryAction && sidebarIsOpen && (
+        <IconButton
+          size={'small'}
+          title={secondaryActionTitle}
+          aria-label={secondaryActionTitle}
+          aria-pressed={!!secondaryActionActive}
+          className={
+            isDesktop && !secondaryActionActive ? classes.actionIcon : null
+          }
+          onClick={handleSecondaryClick}
+        >
+          {secondaryActionIcon}
+        </IconButton>
+      )}
+      {onAction && sidebarIsOpen && (
+        <IconButton
+          size={'small'}
+          title={actionTitle || translate(name)}
+          aria-label={actionTitle || translate(name)}
+          className={isDesktop ? classes.actionIcon : null}
+          onClick={handleOnClick}
+        >
+          {actionIcon}
+        </IconButton>
+      )}
     </div>
   )
 

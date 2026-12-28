@@ -49,13 +49,25 @@ func validMailbox(s string) bool {
 	return err == nil && addr.Address == s && len(s) <= 254 && !strings.ContainsAny(s, "\r\n")
 }
 
-func registrationSettings() (registrationMail, bool) {
+func mailFileSettings() (registrationMail, bool) {
 	var cfg registrationMail
 	b, err := os.ReadFile(filepath.Join(conf.Server().DataFolder.String(), "email-registration.json"))
 	if err != nil || json.Unmarshal(b, &cfg) != nil {
 		return registrationMail{}, false
 	}
-	return cfg, cfg.Enabled && cfg.Host != "" && cfg.Port > 0 && cfg.Port <= 65535 && validMailbox(cfg.From) && (cfg.Username == "") == (cfg.Password == "")
+	ok := cfg.Host != "" && cfg.Port > 0 && cfg.Port <= 65535 && validMailbox(cfg.From) && (cfg.Username == "") == (cfg.Password == "")
+	return cfg, ok
+}
+
+func registrationSettings(ctx context.Context) (registrationMail, bool) {
+	cfg, ok := mailFileSettings()
+	if !ok || !cfg.Enabled {
+		return registrationMail{}, false
+	}
+	if !adminStore().LoadAuthPolicy(ctx).EmailRegistrationEnabled {
+		return registrationMail{}, false
+	}
+	return cfg, true
 }
 
 func (cfg registrationMail) send(ctx context.Context, to, code string) error {
@@ -152,6 +164,14 @@ func verificationMessage(from, to, code string, now time.Time) ([]byte, error) {
 }
 
 func (cfg registrationMail) deliver(ctx context.Context, to, code string, secure *tls.Config) error {
+	msg, err := verificationMessage(cfg.From, to, code, time.Now())
+	if err != nil {
+		return err
+	}
+	return cfg.sendMessage(ctx, to, msg, secure)
+}
+
+func (cfg registrationMail) sendMessage(ctx context.Context, to string, msg []byte, secure *tls.Config) error {
 	addr := net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port))
 	dialer := net.Dialer{Timeout: 5 * time.Second}
 	conn, err := dialer.DialContext(ctx, "tcp", addr)
@@ -190,10 +210,6 @@ func (cfg registrationMail) deliver(ctx context.Context, to, code string, secure
 		return err
 	}
 	if err = client.Rcpt(to); err != nil {
-		return err
-	}
-	msg, err := verificationMessage(cfg.From, to, code, time.Now())
-	if err != nil {
 		return err
 	}
 	writer, err := client.Data()
@@ -296,7 +312,7 @@ func (s *registrations) create(ctx context.Context, email, password string) erro
 func (s *registrations) handler(verify bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
-		cfg, enabled := registrationSettings()
+		cfg, enabled := registrationSettings(r.Context())
 		if !enabled {
 			http.NotFound(w, r)
 			return
@@ -306,8 +322,12 @@ func (s *registrations) handler(verify bool) http.HandlerFunc {
 			w.WriteHeader(http.StatusUnsupportedMediaType)
 			return
 		}
-		var input struct{ Email, Code, Password string }
+		var input struct{ Email, Code, Password, Website string }
 		if json.NewDecoder(r.Body).Decode(&input) != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		if adminStore().LoadAuthPolicy(r.Context()).BotProtectionEnabled && strings.TrimSpace(input.Website) != "" {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
@@ -341,6 +361,7 @@ func (s *registrations) handler(verify bool) http.HandlerFunc {
 		case err != nil:
 			w.WriteHeader(http.StatusInternalServerError)
 		default:
+			_ = adminStore().RecordAudit(ctx, "", email, "auth.register.completed", "user", email, clientIP(r), nil)
 			w.WriteHeader(http.StatusCreated)
 		}
 	}

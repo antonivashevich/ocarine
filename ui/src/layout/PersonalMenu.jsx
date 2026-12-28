@@ -14,6 +14,7 @@ const PersonalMenu = forwardRef(({ onClick, sidebarIsOpen, dense }, ref) => {
   const classes = useStyles()
   return (
     <MenuItemLink
+      role="link"
       ref={ref}
       to="/personal"
       primaryText={translate('menu.personal.name')}

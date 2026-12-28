@@ -20,6 +20,23 @@ describe('authProvider.logout', () => {
     delete config.auth
   })
 
+  it('revokes the signed-in session on logout', async () => {
+    localStorage.setItem('sessionId', 'device-1')
+    const request = vi
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', request)
+    await authProvider.logout()
+    expect(request).toHaveBeenCalledWith(
+      '/api/security/sessions/device-1',
+      expect.objectContaining({
+        method: 'DELETE',
+        headers: { 'X-ND-Authorization': 'Bearer abc' },
+      }),
+    )
+    expect(localStorage.getItem('sessionId')).toBeNull()
+  })
+
   it('clears the stored session', async () => {
     await authProvider.logout()
     expect(localStorage.getItem('is-authenticated')).toBeNull()

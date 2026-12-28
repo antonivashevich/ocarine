@@ -9,6 +9,9 @@ import {
 } from 'react-admin'
 import { makeStyles } from '@material-ui/core/styles'
 import { HotKeys } from 'react-hotkeys'
+import SecurityPage from '../admin/SecurityPage'
+import MobileNavigation from './MobileNavigation'
+import { UpdateNotice } from './PwaActions'
 import Menu from './Menu'
 import AppBar from './AppBar'
 import Notification from './Notification'
@@ -33,6 +36,10 @@ const Layout = (props) => {
     TOGGLE_MENU: useCallback(() => dispatch(toggleSidebar()), [dispatch]),
   }
 
+  if (localStorage.getItem('twoFactorSetupRequired') === 'true') {
+    return <SecurityPage enrollment />
+  }
+
   return (
     <HotKeys handlers={keyHandlers}>
       <RALayout
@@ -43,6 +50,8 @@ const Layout = (props) => {
         theme={theme}
         notification={Notification}
       />
+      {mobile && <MobileNavigation />}
+      <UpdateNotice />
     </HotKeys>
   )
 }

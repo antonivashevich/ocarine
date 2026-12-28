@@ -61,6 +61,7 @@ const useCurrentTheme = () => {
       ...theme,
       props: {
         ...theme.props,
+        MuiTypography: { variantMapping: { subtitle1: 'p' } },
         MuiUseMediaQuery: { noSsr: true },
         MuiPopover: { disableScrollLock: true },
         // MUI defaults to secondary, which many themes use as a surface color

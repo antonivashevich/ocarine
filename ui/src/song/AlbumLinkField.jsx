@@ -9,6 +9,7 @@ export const AlbumLinkField = (props) => {
 
   return (
     <Link
+      style={{ color: 'inherit' }}
       to={`/album/${props.record.albumId}/show`}
       onClick={(e) => {
         e.stopPropagation()

@@ -262,7 +262,7 @@ const Player = () => {
       toggleMode: !isDesktop,
       glassBg: false,
       showThemeSwitch: false,
-      showMediaSession: true,
+      showMediaSession: false,
       restartCurrentOnPrev: true,
       quietUpdate: true,
       defaultPosition: {
@@ -284,7 +284,6 @@ const Player = () => {
   )
 
   const options = useMemo(() => {
-    const current = playerState.current || {}
     return {
       ...defaultOptions,
       audioLists: playerState.queue.map((item) => item),
@@ -298,7 +297,6 @@ const Player = () => {
       // Off for the queue restored at startup, so it does not start by itself
       autoPlayInitLoadPlayList: playerState.autoPlay !== false,
       defaultVolume: isMobilePlayer ? 1 : playerState.volume,
-      showMediaSession: !current.isRadio,
     }
   }, [playerState, defaultOptions, isMobilePlayer])
 

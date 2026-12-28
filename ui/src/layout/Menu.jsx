@@ -93,6 +93,7 @@ const Menu = ({ dense = false }) => {
 
   const renderResourceMenuItemLink = (resource) => (
     <MenuItemLink
+      role="link"
       key={resource.name}
       to={
         resource.name === 'playlist' ? '/playlists/mine' : `/${resource.name}`
@@ -138,6 +139,7 @@ const Menu = ({ dense = false }) => {
 
     return (
       <MenuItemLink
+        role="link"
         key={albumListAddress}
         to={albumListAddress}
         activeClassName={classes.active + ' oc-active'}
@@ -161,6 +163,7 @@ const Menu = ({ dense = false }) => {
       })}
     >
       <MenuItemLink
+        role="link"
         to="/"
         exact
         primaryText={translate('ocarine.home')}
@@ -174,6 +177,7 @@ const Menu = ({ dense = false }) => {
           .map(renderResourceMenuItemLink)}
         {config.enableFavourites && (
           <MenuItemLink
+            role="link"
             to="/song/starred"
             isActive={(_, { pathname }) =>
               pathname === '/song/starred' ||
@@ -188,6 +192,7 @@ const Menu = ({ dense = false }) => {
           />
         )}
         <MenuItemLink
+          role="link"
           to="/song/history"
           isActive={(_, { pathname }) =>
             pathname === '/song/history' || pathname === '/album/recentlyPlayed'
@@ -199,6 +204,7 @@ const Menu = ({ dense = false }) => {
           dense={dense}
         />
         <MenuItemLink
+          role="link"
           to="/album/followed"
           primaryText={translate('ocarine.followedReleases')}
           leftIcon={<RiBookmarkLine size={20} />}
@@ -211,6 +217,7 @@ const Menu = ({ dense = false }) => {
       <NavigationGroup open={open} label={translate('ocarine.catalog')}>
         {open && <LibrarySelector />}
         <MenuItemLink
+          role="link"
           to="/explore"
           exact
           activeClassName={classes.active + ' oc-active'}

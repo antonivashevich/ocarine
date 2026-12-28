@@ -34,6 +34,7 @@ func CreateFirstAdmin(ctx context.Context, ds model.DataStore, username, passwor
 			Name:        cases.Title(language.Und).String(username),
 			NewPassword: password,
 			IsAdmin:     true,
+			Role:        model.RoleOwner,
 			LastLoginAt: new(time.Now()),
 		}
 		if err := tx.User().Put(ctx, &u); err != nil {

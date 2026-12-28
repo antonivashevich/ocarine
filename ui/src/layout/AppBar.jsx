@@ -1,3 +1,4 @@
+import { PwaActions } from './PwaActions'
 import Header from './Header'
 import React, { createElement, forwardRef, Fragment } from 'react'
 import {
@@ -8,10 +9,12 @@ import {
   getResources,
 } from 'react-admin'
 import {
+  MdAdminPanelSettings,
   MdInfo,
   MdKeyboard,
   MdPerson,
   MdPhonelink,
+  MdSecurity,
   MdSupervisorAccount,
 } from 'react-icons/md'
 import { useSelector } from 'react-redux'
@@ -137,6 +140,7 @@ const CustomUserMenu = ({ onClick, ...rest }) => {
         </span>
       )}
       <UserMenu {...rest}>
+        <PwaActions />
         <PersonalMenu sidebarIsOpen={true} onClick={onClick} />
         {config.enableQuickConnect && (
           <DialogMenuItem
@@ -147,6 +151,28 @@ const CustomUserMenu = ({ onClick, ...rest }) => {
         )}
         <Divider />
         {renderUserMenuItemLink()}
+        <MenuItemLink
+          className={classes.root}
+          activeClassName={classes.active}
+          key="security"
+          to="/security"
+          primaryText={translate('ocarine.security.title')}
+          leftIcon={<MdSecurity size={24} aria-hidden="true" />}
+          onClick={onClick}
+          sidebarIsOpen={true}
+        />
+        {permissions === 'admin' && (
+          <MenuItemLink
+            className={classes.root}
+            activeClassName={classes.active}
+            key="admin"
+            to="/admin"
+            primaryText={translate('ocarine.admin.title')}
+            leftIcon={<MdAdminPanelSettings size={24} aria-hidden="true" />}
+            onClick={onClick}
+            sidebarIsOpen={true}
+          />
+        )}
         {resources
           .filter(settingsResources)
           .map((r) => renderSettingsMenuItemLink(r))}

@@ -1,5 +1,6 @@
 import { jwtDecode } from 'jwt-decode'
 import { baseUrl } from './utils'
+import { adminFetch } from './admin/api'
 import config from './config'
 
 // config sent from server may contain authentication info, for example when the user is authenticated
@@ -23,20 +24,39 @@ function storeAuthenticationInfo(authInfo) {
   localStorage.setItem('username', authInfo.username)
   authInfo.avatar && localStorage.setItem('avatar', authInfo.avatar)
   localStorage.setItem('role', authInfo.isAdmin ? 'admin' : 'regular')
-  localStorage.setItem('subsonic-salt', authInfo.subsonicSalt)
-  localStorage.setItem('subsonic-token', authInfo.subsonicToken)
+  localStorage.setItem(
+    'ocarine-role',
+    authInfo.role || (authInfo.isAdmin ? 'admin' : 'user'),
+  )
+  if (authInfo.sessionId) localStorage.setItem('sessionId', authInfo.sessionId)
+  else localStorage.removeItem('sessionId')
+  localStorage.setItem(
+    'twoFactorSetupRequired',
+    authInfo.twoFactorSetupRequired ? 'true' : 'false',
+  )
+  if (authInfo.subsonicToken) {
+    localStorage.setItem('subsonic-salt', authInfo.subsonicSalt)
+    localStorage.setItem('subsonic-token', authInfo.subsonicToken)
+  } else {
+    localStorage.removeItem('subsonic-salt')
+    localStorage.removeItem('subsonic-token')
+  }
   localStorage.setItem('is-authenticated', 'true')
 }
 
 const authProvider = {
-  login: ({ username, password }) => {
+  login: ({ username, password, challenge, code }) => {
     let url = baseUrl('/auth/login')
-    if (config.firstTime) {
+    let body = { username, password }
+    if (challenge) {
+      url = baseUrl('/auth/2fa/verify')
+      body = { challenge, code }
+    } else if (config.firstTime) {
       url = baseUrl('/auth/createAdmin')
     }
     const request = new Request(url, {
       method: 'POST',
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify(body),
       headers: new Headers({ 'Content-Type': 'application/json' }),
     })
     return fetch(request)
@@ -47,6 +67,13 @@ const authProvider = {
         return response.json()
       })
       .then((response) => {
+        if (response.twoFactorRequired && response.challenge) {
+          const err = new Error('ra.auth.two_factor_required')
+          err.twoFactorRequired = true
+          err.challenge = response.challenge
+          err.username = response.username || username
+          throw err
+        }
         jwtDecode(response.token) // Validate token
         storeAuthenticationInfo(response)
         // Avoid "going to create admin" dialog after logout/login without a refresh
@@ -54,6 +81,9 @@ const authProvider = {
         return response
       })
       .catch((error) => {
+        if (error?.twoFactorRequired) {
+          throw error
+        }
         if (
           error.message === 'Failed to fetch' ||
           error.stack === 'TypeError: Failed to fetch'
@@ -65,10 +95,25 @@ const authProvider = {
       })
   },
 
-  logout: () => {
+  logout: async () => {
+    const id = localStorage.getItem('sessionId')
+    if (id && localStorage.getItem('token')) {
+      try {
+        await adminFetch('/api/security/sessions/' + encodeURIComponent(id), {
+          method: 'DELETE',
+          keepalive: true,
+          signal: AbortSignal.timeout(5000),
+        })
+      } catch {
+        // Local sign-out must still work when the server is unreachable.
+      }
+    }
     removeItems()
     // Only proxy-authenticated sessions go to the IdP; others (e.g. direct LAN access) get the login form
-    if (config.extAuthLogoutURL && config.auth) {
+    if (
+      config.extAuthLogoutURL &&
+      (config.auth || config.socialTwoFactor?.provider === 'proxy')
+    ) {
       window.location.href = config.extAuthLogoutURL
       return Promise.resolve(false)
     }
@@ -109,6 +154,9 @@ const removeItems = () => {
   localStorage.removeItem('username')
   localStorage.removeItem('avatar')
   localStorage.removeItem('role')
+  localStorage.removeItem('ocarine-role')
+  localStorage.removeItem('sessionId')
+  localStorage.removeItem('twoFactorSetupRequired')
   localStorage.removeItem('subsonic-salt')
   localStorage.removeItem('subsonic-token')
   localStorage.removeItem('is-authenticated')

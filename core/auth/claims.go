@@ -17,13 +17,15 @@ type Claims struct {
 	ExpiresAt time.Time
 
 	// Custom claims
-	UserID  string // "uid"
-	IsAdmin bool   // "adm"
-	ID      string // "id" - artwork/mediafile ID
-	Format  string // "f" - audio format
-	BitRate int    // "b" - audio bitrate
-	ShareID string // "sid" - share ID for share stream tokens
-	Epoch   int    // "ep" - the user's token_epoch at mint time
+	UserID    string // "uid"
+	IsAdmin   bool   // "adm"
+	Role      string // "rol"
+	SessionID string // "ssn" - native UI session ID (separate from "sid" ShareID)
+	ID        string // "id" - artwork/mediafile ID
+	Format    string // "f" - audio format
+	BitRate   int    // "b" - audio bitrate
+	ShareID   string // "sid" - share ID for share stream tokens
+	Epoch     int    // "ep" - the user's token_epoch at mint time
 }
 
 // ToMap converts Claims to a map[string]any for use with TokenAuth.Encode().
@@ -50,6 +52,12 @@ func (c Claims) ToMap() map[string]any {
 	}
 	if c.IsAdmin {
 		m["adm"] = c.IsAdmin
+	}
+	if c.Role != "" {
+		m["rol"] = c.Role
+	}
+	if c.SessionID != "" {
+		m["ssn"] = c.SessionID
 	}
 	if c.ID != "" {
 		m["id"] = c.ID
@@ -90,6 +98,14 @@ func ClaimsFromToken(token jwt.Token) Claims {
 	var adm bool
 	if err := token.Get("adm", &adm); err == nil {
 		c.IsAdmin = adm
+	}
+	var rol string
+	if err := token.Get("rol", &rol); err == nil {
+		c.Role = rol
+	}
+	var ssn string
+	if err := token.Get("ssn", &ssn); err == nil {
+		c.SessionID = ssn
 	}
 	var id string
 	if err := token.Get("id", &id); err == nil {

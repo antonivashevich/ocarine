@@ -44,6 +44,24 @@ func createPhaseFolders(ctx context.Context, state *scanState, ds model.DataStor
 			state.markFailed(lib.ID)
 			continue
 		}
+		tracked, err := ds.MediaFile().CountAll(ctx, model.QueryOptions{
+			Filters: sqlb.And{sqlb.Eq{"library_id": lib.ID}, sqlb.Eq{"missing": false}},
+		})
+		if err != nil {
+			log.Error(ctx, "Scanner: Error counting tracked media files", "lib", lib.Name, err)
+			state.sendError(err)
+			state.markFailed(lib.ID)
+			continue
+		}
+		job.tracked = int(tracked)
+		health := CheckLibraryHealth(lib, job.tracked)
+		if health.Status != LibraryStatusOK {
+			err := fmt.Errorf("library %q suspended (%s): %s", lib.Name, health.Status, health.Error)
+			log.Error(ctx, "Scanner: Mount outage detected, suspending scan to preserve catalog", "lib", lib.Name, "status", health.Status, "error", health.Error)
+			state.sendError(err)
+			state.markFailed(lib.ID)
+			continue
+		}
 		jobs = append(jobs, job)
 	}
 
@@ -61,6 +79,8 @@ type scanJob struct {
 	lyricsSuffixes   []string
 	lock             sync.Mutex
 	numFolders       atomic.Int64
+	incomplete       atomic.Bool
+	tracked          int
 }
 
 func newScanJob(ctx context.Context, ds model.DataStore, lib model.Library, fullScan bool, targetFolders []string) (*scanJob, error) {
@@ -202,6 +222,10 @@ func (p *phaseFolders) producer() ppl.Producer[*folderEntry] {
 				} else {
 					log.Trace(p.ctx, "Scanner: Skipping up-to-date folder", "folder", folder.path, "lastUpdate", folder.modTime, "lib", job.lib.Name)
 				}
+			}
+			if job.incomplete.Load() || CheckLibraryHealth(job.lib, job.tracked).Status != LibraryStatusOK {
+				p.state.markFailed(job.lib.ID)
+				p.state.sendError(fmt.Errorf("incomplete scan of %q, preserving unvisited folders", job.lib.Name))
 			}
 			total += job.numFolders.Load()
 		}
@@ -531,8 +555,15 @@ func (p *phaseFolders) finalize(err error) error {
 	if err != nil {
 		return err
 	}
+	if len(p.jobs) == 0 && len(p.state.failedLibs) > 0 {
+		return fmt.Errorf("all libraries suspended or unavailable during scan (%d failed)", len(p.state.failedLibs))
+	}
 	return p.ds.WithTxRetry(p.ctx, func(ctx context.Context, tx model.DataStore) error {
 		for _, job := range p.jobs {
+			if p.state.failedLibs[job.lib.ID] {
+				log.Warn(p.ctx, "Scanner: Skipping missing-folder finalization for failed library", "lib", job.lib.Name)
+				continue
+			}
 			// Mark all folders that were not updated as missing
 			if len(job.lastUpdates) == 0 {
 				continue

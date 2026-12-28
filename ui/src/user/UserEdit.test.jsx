@@ -48,6 +48,12 @@ vi.mock('react-admin', () => ({
     return <form data-testid="simple-form">{children}</form>
   },
   TextInput: ({ source }) => <input data-testid={`text-input-${source}`} />,
+  NumberInput: ({ source }) => (
+    <input type="number" data-testid={`number-input-${source}`} />
+  ),
+  SelectInput: ({ source }) => (
+    <select data-testid={`select-input-${source}`} />
+  ),
   BooleanInput: ({ source }) => (
     <input type="checkbox" data-testid={`boolean-input-${source}`} />
   ),
@@ -65,6 +71,7 @@ vi.mock('react-admin', () => ({
   useRedirect: () => hooks.redirect,
   useRefresh: () => hooks.refresh,
   usePermissions: () => ({ permissions: 'admin' }),
+  useRecordContext: () => defaultUser,
   useTranslate: () => (key) => key,
 }))
 
@@ -90,6 +97,7 @@ vi.mock('@material-ui/core/styles', () => ({
 }))
 
 vi.mock('@material-ui/core', () => ({
+  Button: ({ children, ...rest }) => <button {...rest}>{children}</button>,
   Typography: ({ children }) => <p>{children}</p>,
 }))
 
@@ -111,11 +119,13 @@ describe('<UserEdit />', () => {
     expect(screen.getByTestId('text-input-email')).toBeInTheDocument()
   })
 
-  it('should render admin checkbox for admin permissions', () => {
+  it('uses a single role selector for admin permissions', () => {
     render(<UserEdit id="user1" permissions="admin" />)
 
-    // Should render isAdmin checkbox for admin users
-    expect(screen.getByTestId('boolean-input-isAdmin')).toBeInTheDocument()
+    expect(screen.getByTestId('select-input-role')).toBeInTheDocument()
+    expect(
+      screen.queryByTestId('boolean-input-isAdmin'),
+    ).not.toBeInTheDocument()
   })
 
   it('should render date fields', () => {
@@ -144,6 +154,11 @@ describe('<UserEdit />', () => {
   })
 
   describe('save', () => {
+    it('synchronizes the library permissions when an admin is demoted', async () => {
+      render(<UserEdit id="user1" permissions="admin" />)
+      await hooks.save({ id: 'user1', role: 'user', isAdmin: true })
+      expect(hooks.mutate.mock.calls[0][0].payload.data.isAdmin).toBe(false)
+    })
     beforeEach(() => {
       vi.clearAllMocks()
       hooks.save = null

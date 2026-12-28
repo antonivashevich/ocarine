@@ -102,3 +102,81 @@ it('requires a second tap to clear a multi-track queue', () => {
   )
   expect(clearQueue).toHaveBeenCalledTimes(1)
 })
+
+it('keeps system playback controls in sync and releases them on queue clear', () => {
+  const handlers = {}
+  const session = {
+    setActionHandler(action, handler) {
+      if (action === 'seekbackward') throw new Error('Unsupported')
+      handlers[action] = handler
+    },
+    setPositionState: vi.fn(),
+  }
+  Object.defineProperty(navigator, 'mediaSession', {
+    configurable: true,
+    value: session,
+  })
+  vi.stubGlobal(
+    'MediaMetadata',
+    class {
+      constructor(data) {
+        Object.assign(this, data)
+      }
+    },
+  )
+  const audio = new Audio()
+  let paused = true
+  Object.defineProperties(audio, {
+    paused: { get: () => paused },
+    duration: { value: 100 },
+  })
+  audio.togglePlay = vi.fn(() => {
+    paused = !paused
+    audio.dispatchEvent(new Event(paused ? 'pause' : 'play'))
+  })
+  audio.playNext = vi.fn()
+  audio.playPrev = vi.fn()
+  const skip = vi.fn()
+  const view = (queue) => (
+    <MemoryRouter>
+      <Dock audio={audio} onSkip={skip} state={{ queue }} />
+    </MemoryRouter>
+  )
+  try {
+    const { rerender, unmount } = render(
+      view([
+        { uuid: '1', name: 'Sea', singer: 'North', song: { album: 'Ocean' } },
+      ]),
+    )
+    expect(session.metadata).toMatchObject({
+      title: 'Sea',
+      artist: 'North',
+      album: 'Ocean',
+    })
+    handlers.play()
+    handlers.play()
+    expect(session.playbackState).toBe('playing')
+    handlers.pause()
+    handlers.pause()
+    expect(audio.togglePlay).toHaveBeenCalledTimes(2)
+    handlers.seekto({ seekTime: 94 })
+    handlers.seekforward({ seekOffset: 20 })
+    expect(audio.currentTime).toBe(100)
+    handlers.nexttrack()
+    expect(skip).toHaveBeenCalledTimes(1)
+    expect(audio.playNext).toHaveBeenCalledOnce()
+    handlers.previoustrack()
+    expect(audio.playPrev).toHaveBeenCalledOnce()
+    rerender(view([{ uuid: '2', name: 'Live', isRadio: true }]))
+    expect(handlers.seekto).toBeNull()
+    expect(session.metadata.title).toBe('Live')
+    rerender(view([]))
+    expect(handlers.play).toBeNull()
+    expect(session.metadata).toBeNull()
+    expect(session.playbackState).toBe('none')
+    unmount()
+  } finally {
+    delete navigator.mediaSession
+    vi.unstubAllGlobals()
+  }
+})

@@ -80,7 +80,11 @@ const SongFilter = ({ favourites, ...props }) => {
   const isAdmin = permissions === 'admin'
   return (
     <Filter {...props} variant={'outlined'}>
-      <SearchInput source="title" alwaysOn />
+      <SearchInput
+        source="title"
+        alwaysOn
+        inputProps={{ 'aria-label': translate('ra.action.search') }}
+      />
       <ReferenceArrayInput
         label={translate('resources.song.fields.genre')}
         source="genre_id"
@@ -137,6 +141,7 @@ const SongFilter = ({ favourites, ...props }) => {
 }
 
 const SongList = (props) => {
+  const translate = useTranslate()
   const classes = useStyles()
   const dispatch = useDispatch()
   const isXsmall = useMediaQuery((theme) => theme.breakpoints.down('xs'))
@@ -238,6 +243,16 @@ const SongList = (props) => {
 
   return (
     <>
+      <h1 className="oc-sr-only">
+        {translate(
+          favourites
+            ? 'ocarine.favourites'
+            : historyView
+              ? 'ocarine.history'
+              : 'resources.song.name',
+          { smart_count: 2 },
+        )}
+      </h1>
       {favourites && <FavouritesSwitch />}
       {historyView && <HistorySwitch />}
       <List
@@ -279,7 +294,14 @@ const SongList = (props) => {
           >
             <TrackTitle source="title" addLabel />
             {columns}
-            <CollectionButton sortable={false} addLabel={false} />
+            <CollectionButton
+              sortable={false}
+              label={
+                <span className="oc-sr-only">
+                  {translate('resources.collection.name')}
+                </span>
+              }
+            />
             <SongContextMenu
               source={'starred_at'}
               sortByOrder={'DESC'}

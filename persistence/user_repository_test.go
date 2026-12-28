@@ -31,6 +31,49 @@ var _ = Describe("UserRepository", func() {
 		repo = NewUserRepository(GetDBXBuilder())
 	})
 
+	It("enforces owner-only changes, blocks deleting the last owner, and prevents self-escalation", func() {
+		owner := model.User{ID: "role-owner-1", UserName: "role-owner-1", Name: "Owner", NewPassword: "pw", Role: model.RoleOwner, IsAdmin: true}
+		admin := model.User{ID: "role-admin-1", UserName: "role-admin-1", Name: "Admin", NewPassword: "pw", Role: model.RoleAdmin, IsAdmin: true}
+		regular := model.User{ID: "role-user-1", UserName: "role-user-1", Name: "Regular", NewPassword: "pw", Role: model.RoleUser}
+		Expect(repo.Put(ctx, &owner)).To(Succeed())
+		Expect(repo.Put(ctx, &admin)).To(Succeed())
+		Expect(repo.Put(ctx, &regular)).To(Succeed())
+		DeferCleanup(func() {
+			_, _ = GetDBXBuilder().NewQuery("DELETE FROM user WHERE id IN ('role-owner-1','role-admin-1','role-user-1')").Execute()
+		})
+
+		adminCtx := request.WithUser(ctx, admin)
+		_, err := repo.Save(adminCtx, &model.User{UserName: "bad-owner", Role: model.RoleOwner, NewPassword: "pw"})
+		Expect(err).To(MatchError(rest.ErrPermissionDenied))
+		changed := owner
+		changed.NewPassword = "replacement-password"
+		Expect(repo.Update(adminCtx, owner.ID, changed)).To(MatchError(rest.ErrPermissionDenied))
+		Expect(repo.Delete(adminCtx, owner.ID)).To(MatchError(rest.ErrPermissionDenied))
+
+		ownerCtx := request.WithUser(ctx, owner)
+		demote := owner
+		demote.Role = model.RoleAdmin
+		err = repo.Update(ownerCtx, owner.ID, demote)
+		var vErr *rest.ValidationError
+		Expect(err).To(BeAssignableToTypeOf(vErr))
+		Expect(repo.Delete(ownerCtx, owner.ID)).To(BeAssignableToTypeOf(vErr))
+
+		storedReg, err := repo.Get(ctx, regular.ID)
+		Expect(err).NotTo(HaveOccurred())
+		regCtx := request.WithUser(ctx, *storedReg)
+		escalate := *storedReg
+		escalate.Role = model.RoleOwner
+		escalate.IsAdmin = true
+		big := 999 * model.GiB
+		escalate.UploadQuotaBytes = &big
+		Expect(repo.Update(regCtx, regular.ID, escalate)).To(Succeed())
+		reloaded, err := repo.Get(ctx, regular.ID)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(reloaded.Role).To(Equal(model.RoleUser))
+		Expect(reloaded.IsAdmin).To(BeFalse())
+		Expect(reloaded.UploadQuotaBytes).To(BeNil())
+	})
+
 	Describe("Put/Get/FindByUsername", func() {
 		usr := model.User{
 			ID:          "123",

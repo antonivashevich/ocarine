@@ -36,13 +36,17 @@ const UserList = (props) => {
           secondaryText={(record) =>
             record.lastLoginAt && formatDateTime(record.lastLoginAt, locale)
           }
-          tertiaryText={(record) => (record.isAdmin ? '[admin]️' : '')}
+          tertiaryText={(record) =>
+            `[${record.role || (record.isAdmin ? 'admin' : 'user')}]`
+          }
         />
       ) : (
         <Datagrid rowClick="edit">
           <TextField source="userName" />
           <TextField source="name" />
+          <TextField source="role" />
           <BooleanField source="isAdmin" />
+          <BooleanField source="twoFactorEnabled" />
           <DateField source="lastLoginAt" sortByOrder={'DESC'} />
           <DateField source="lastAccessAt" sortByOrder={'DESC'} />
           <DateField source="updatedAt" sortByOrder={'DESC'} />

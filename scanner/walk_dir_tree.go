@@ -2,6 +2,7 @@ package scanner
 
 import (
 	"context"
+	"errors"
 	"io/fs"
 	"maps"
 	"path"
@@ -41,6 +42,9 @@ func walkDirTree(ctx context.Context, job *scanJob, targetFolders ...string) (<-
 			// skip it so it remains in job.lastUpdates and gets handled in following steps
 			_, err := fs.Stat(job.fs, folderPath)
 			if err != nil {
+				if folderPath == "." || !errors.Is(err, fs.ErrNotExist) {
+					job.incomplete.Store(true)
+				}
 				log.Warn(ctx, "Scanner: Target folder does not exist.", "path", folderPath, err)
 				continue
 			}
@@ -81,6 +85,7 @@ func walkFolder(ctx context.Context, job *scanJob, currentFolder string, checker
 
 	folder, children, err := loadDir(ctx, job, currentFolder, checker)
 	if err != nil {
+		job.incomplete.Store(true)
 		log.Warn(ctx, "Scanner: Error loading dir. Skipping", "path", currentFolder, err)
 		return nil
 	}
@@ -131,7 +136,10 @@ func loadDir(ctx context.Context, job *scanJob, dirPath string, checker *IgnoreC
 		return folder, children, err
 	}
 
-	entries := fullReadDir(ctx, dirFile)
+	entries, err := fullReadDir(ctx, dirFile)
+	if err != nil {
+		return nil, nil, err
+	}
 	children = make([]string, 0, len(entries))
 	for _, entry := range entries {
 		entryPath := path.Join(dirPath, entry.Name())
@@ -151,7 +159,11 @@ func loadDir(ctx context.Context, job *scanJob, dirPath string, checker *IgnoreC
 		if isIgnoredEntry(entry.Name(), isDir) {
 			continue
 		}
-		if isDir && isDirReadable(ctx, job.fs, entryPath) {
+		if isDir {
+			if !isDirReadable(ctx, job.fs, entryPath) {
+				job.incomplete.Store(true)
+				continue
+			}
 			children = append(children, entryPath)
 			folder.numSubFolders++
 		} else {
@@ -183,31 +195,17 @@ func loadDir(ctx context.Context, job *scanJob, dirPath string, checker *IgnoreC
 	return folder, children, nil
 }
 
-// fullReadDir reads all files in the folder, skipping the ones with errors.
-// It also detects when it is "stuck" with an error in the same directory over and over.
-// In this case, it stops and returns whatever it was able to read until it got stuck.
-// See discussion here: https://github.com/navidrome/navidrome/issues/1164#issuecomment-881922850
-func fullReadDir(ctx context.Context, dir fs.ReadDirFile) []fs.DirEntry {
-	var allEntries []fs.DirEntry
-	var prevErrStr = ""
-	for {
-		if ctx.Err() != nil {
-			return nil
-		}
-		entries, err := dir.ReadDir(-1)
-		allEntries = append(allEntries, entries...)
-		if err == nil {
-			break
-		}
-		log.Warn(ctx, "Skipping DirEntry", err)
-		if prevErrStr == err.Error() {
-			log.Error(ctx, "Scanner: Duplicate DirEntry failure, bailing", err)
-			break
-		}
-		prevErrStr = err.Error()
+// fullReadDir rejects partial listings because an outage can look like deleted files.
+func fullReadDir(ctx context.Context, dir fs.ReadDirFile) ([]fs.DirEntry, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
-	sort.Slice(allEntries, func(i, j int) bool { return allEntries[i].Name() < allEntries[j].Name() })
-	return allEntries
+	entries, err := dir.ReadDir(-1)
+	if err != nil {
+		return nil, err
+	}
+	sort.Slice(entries, func(i, j int) bool { return entries[i].Name() < entries[j].Name() })
+	return entries, nil
 }
 
 // isDirOrSymlinkToDir returns true if and only if the dirEnt represents a file

@@ -38,7 +38,7 @@ var _ = Describe("Social login", func() {
 		configure("https://music.example.org", "")
 	})
 	get := func(target string, cookie *http.Cookie) *httptest.ResponseRecorder {
-		r := httptest.NewRequest(http.MethodGet, target, nil)
+		r := httptest.NewRequestWithContext(GinkgoT().Context(), http.MethodGet, target, nil)
 		if cookie != nil {
 			r.AddCookie(cookie)
 		}
@@ -69,7 +69,7 @@ var _ = Describe("Social login", func() {
 		Expect(get("/apple/start", nil).Code).To(Equal(404))
 		Expect(get("/google/start", nil).Code).To(Equal(302))
 	})
-	It("validates the signed identity against issuer, audience and nonce", func() {
+	DescribeTable("validates the signed identity against issuer, audience and nonce", func(provider string) {
 		key, err := rsa.GenerateKey(rand.Reader, 2048)
 		Expect(err).NotTo(HaveOccurred())
 		k, err := jwk.Import(key)
@@ -80,8 +80,9 @@ var _ = Describe("Social login", func() {
 		Expect(err).NotTo(HaveOccurred())
 		keys := jwk.NewSet()
 		Expect(keys.AddKey(pub)).To(Succeed())
-		p := readSocialConfig().Google
-		token, err := jwt.NewBuilder().Issuer(p.issuer).Audience([]string{"web"}).Subject("external").IssuedAt(time.Now()).Expiration(time.Now().Add(time.Minute)).Claim("nonce", "bound").Build()
+		p := readSocialConfig(GinkgoT().Context()).providers()[provider]
+		clientID := p.ClientID
+		token, err := jwt.NewBuilder().Issuer(p.issuer).Audience([]string{clientID}).Subject("external").IssuedAt(time.Now()).Expiration(time.Now().Add(time.Minute)).Claim("nonce", "bound").Build()
 		Expect(err).NotTo(HaveOccurred())
 		signed, err := jwt.Sign(token, jwt.WithKey(jwa.RS256(), k))
 		Expect(err).NotTo(HaveOccurred())
@@ -93,11 +94,11 @@ var _ = Describe("Social login", func() {
 		p.ClientID = "another"
 		_, err = p.verify(string(signed), "bound", keys)
 		Expect(err).To(HaveOccurred())
-		p.ClientID = "web"
-		p.issuer = "https://appleid.apple.com"
+		p.ClientID = clientID
+		p.issuer = "https://wrong.example.org"
 		_, err = p.verify(string(signed), "bound", keys)
 		Expect(err).To(HaveOccurred())
-	})
+	}, Entry("Google", "google"), Entry("Apple", "apple"))
 	It("issues one local session only for an explicitly linked identity", func() {
 		ctx := GinkgoT().Context()
 		ds := persistence.New(db.Db())
@@ -105,7 +106,7 @@ var _ = Describe("Social login", func() {
 		user, err := auth.CreateFirstAdmin(ctx, ds, "owner", "password", nil)
 		Expect(err).NotTo(HaveOccurred())
 		consume := func() map[string]any {
-			req := httptest.NewRequest("GET", "/music/app/", nil)
+			req := httptest.NewRequestWithContext(ctx, "GET", "/music/app/", nil)
 			req.AddCookie(&http.Cookie{Name: "__Host-nd_result", Value: "ticket"})
 			app := map[string]any{}
 			socialIndex(httptest.NewRecorder(), req, ds, app)
@@ -121,7 +122,8 @@ var _ = Describe("Social login", func() {
 		payload := app["socialAuth"].(map[string]any)
 		Expect(payload["username"]).To(Equal("owner"))
 		Expect(payload["token"]).NotTo(BeEmpty())
-		Expect(payload["subsonicToken"]).NotTo(BeEmpty())
+		Expect(payload).NotTo(HaveKey("subsonicToken"))
+		Expect(payload["twoFactorSetupRequired"]).To(BeTrue())
 		Expect(consume()).NotTo(HaveKey("socialAuth"))
 	})
 })

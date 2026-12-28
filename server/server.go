@@ -191,6 +191,7 @@ func (s *Server) initRoutes() {
 		r.Group(func(r chi.Router) {
 			r.Use(defaultMiddlewares...)
 			r.Use(Authenticator(s.ds))
+			r.Use(RequireEnrollment)
 			r.Use(JWTRefresher)
 			r.Handle(path.Join(conf.Server().BasePath, consts.URLPathNativeAPI, "events"), s.broker)
 		})
@@ -220,9 +221,17 @@ func (s *Server) mountAuthenticationRoutes() chi.Router {
 			r.Post("/login", login(s.ds))
 		}
 		r.Post("/createAdmin", createAdmin(s.ds))
+		if conf.Server().AuthRequestLimit > 0 {
+			r.With(ClientIPRateLimiter(conf.Server().AuthRequestLimit, conf.Server().AuthWindowLength)).Post("/2fa/verify", verifyTwoFactorHandler(s.ds))
+		} else {
+			r.Post("/2fa/verify", verifyTwoFactorHandler(s.ds))
+		}
 		registration := newRegistrations(s.ds)
 		r.With(ClientIPRateLimiter(5, 10*time.Minute)).Post("/register/code", registration.handler(false))
 		r.With(ClientIPRateLimiter(20, 10*time.Minute)).Post("/register/verify", registration.handler(true))
+		resets := newPasswordResets(s.ds)
+		r.With(ClientIPRateLimiter(5, 10*time.Minute)).Post("/password/reset/code", resets.handler(false))
+		r.With(ClientIPRateLimiter(20, 10*time.Minute)).Post("/password/reset/verify", resets.handler(true))
 		r.Get("/{provider}/start", startSocialLogin)
 		r.Get("/{provider}/callback", socialCallback)
 	})

@@ -712,19 +712,33 @@ var _ = Describe("walk_dir_tree", func() {
 				}}
 			})
 
+			It("rejects incomplete folder listings after a mount fails", func() {
+				fsys.err = fs.ErrNotExist
+				job := &scanJob{fs: &mockMusicFS{FS: &fsys}}
+				_, _, err := loadDir(ctx, job, "root", newIgnoreChecker(job.fs))
+				Expect(err).To(MatchError(fs.ErrNotExist))
+			})
+
 			DescribeTable("reading directory entries",
 				func(failOn string, expectedErr error, expectedNames []string) {
 					fsys.failOn = failOn
 					fsys.err = expectedErr
 					dir, _ := fsys.Open("root")
-					entries := fullReadDir(ctx, dir.(fs.ReadDirFile))
+					entries, err := fullReadDir(ctx, dir.(fs.ReadDirFile))
+					if failOn != "" {
+						Expect(errors.Is(err, fs.ErrPermission)).To(BeTrue())
+					} else if expectedErr != nil {
+						Expect(err).To(MatchError(expectedErr))
+					} else {
+						Expect(err).NotTo(HaveOccurred())
+					}
 					Expect(entries).To(HaveLen(len(expectedNames)))
 					for i, name := range expectedNames {
 						Expect(entries[i].Name()).To(Equal(name))
 					}
 				},
 				Entry("reads all entries", "", nil, []string{"a", "b", "c"}),
-				Entry("skips entries with permission error", "b", nil, []string{"a", "c"}),
+				Entry("rejects partial results on permission error", "b", nil, []string{}),
 				Entry("aborts on fs.ErrNotExist", "", fs.ErrNotExist, []string{}),
 			)
 		})

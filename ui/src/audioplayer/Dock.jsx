@@ -1,4 +1,5 @@
-import React, { useEffect, useState, useRef } from 'react'
+import useMediaSession from './useMediaSession'
+import React, { useCallback, useEffect, useState, useRef } from 'react'
 import { useDispatch } from 'react-redux'
 import { Link, useTranslate } from 'react-admin'
 import {
@@ -113,6 +114,13 @@ export default function Dock({
     queue[state.savedPlayIndex] ||
     queue[0]
   const song = track?.song
+  const lastPulseTrack = song?.pulse && queue.at(-1) === track
+  const next = useCallback(() => {
+    onSkip?.()
+    if (lastPulseTrack) audio.pause()
+    else audio.playNext()
+  }, [audio, lastPulseTrack, onSkip])
+  useMediaSession(audio, track, next)
   const artist =
     !track?.isRadio &&
     song?.artist &&
@@ -198,6 +206,7 @@ export default function Dock({
   const lyrics = parseLyrics(song?.lyrics)
   return (
     <div
+      data-idle={!track}
       className={'oc-player' + (expanded && track ? ' oc-expanded' : '')}
       onClickCapture={(e) => {
         if (e.target.closest('a')) {
@@ -400,11 +409,7 @@ export default function Dock({
               playing ? RiPauseFill : RiPlayFill,
               () => audio.togglePlay(),
             )}
-            {button('next', RiSkipForwardFill, () => {
-              onSkip?.()
-              if (song?.pulse && queue.at(-1) === track) audio.pause()
-              else audio.playNext()
-            })}
+            {button('next', RiSkipForwardFill, next)}
             {button(
               one ? 'single' : 'repeat',
               one ? RiRepeatOneLine : RiRepeatLine,
@@ -451,7 +456,8 @@ export default function Dock({
               !track || !audio,
               {
                 'aria-expanded': panel === 'lyrics',
-                'aria-controls': panel === 'lyrics' ? 'oc-panel-lyrics' : undefined,
+                'aria-controls':
+                  panel === 'lyrics' ? 'oc-panel-lyrics' : undefined,
               },
             )}
           {button(

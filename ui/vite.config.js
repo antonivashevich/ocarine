@@ -7,10 +7,13 @@ const backendPort = frontendPort + 100
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  // The ESM entry of ono writes to module.exports when bundled into a single chunk.
+  resolve: { alias: [{ find: /^ono$/, replacement: 'ono/cjs/index.js' }] },
   plugins: [
     react(),
     VitePWA({
       manifest: manifest(),
+      injectRegister: false,
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.js',
@@ -65,6 +68,8 @@ function manifest() {
       'Ocarine, an open source web-based music collection server and streamer',
     categories: ['music', 'entertainment'],
     display: 'standalone',
+    id: './',
+    scope: './',
     start_url: './',
     background_color: '#000000',
     theme_color: '#000000',

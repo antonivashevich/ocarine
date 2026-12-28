@@ -56,7 +56,8 @@ describe('AlbumActions', () => {
 
   it('refreshes the album metadata for admins', async () => {
     renderAlbumActions()
-    fireEvent.click(screen.getByRole('button', { name: refreshLabel }))
+    fireEvent.click(screen.getByRole('button', { name: 'ocarine.moreActions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: refreshLabel }))
 
     await waitFor(() =>
       expect(mockRefreshMetadata).toHaveBeenCalledWith('album', 'al1'),
@@ -66,8 +67,9 @@ describe('AlbumActions', () => {
   it('hides the action for non-admin users', () => {
     mockPermissions.value = 'regular'
     renderAlbumActions()
+    fireEvent.click(screen.getByRole('button', { name: 'ocarine.moreActions' }))
     expect(
-      screen.queryByRole('button', { name: refreshLabel }),
+      screen.queryByRole('menuitem', { name: refreshLabel }),
     ).not.toBeInTheDocument()
   })
 })

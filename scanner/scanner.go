@@ -348,6 +348,10 @@ func (s *scannerImpl) runUpdateLibraries(ctx context.Context, state *scanState) 
 		start := time.Now()
 		return s.ds.WithTxRetry(ctx, func(ctx context.Context, tx model.DataStore) error {
 			for _, lib := range state.libraries {
+				if state.failedLibs[lib.ID] {
+					log.Warn(ctx, "Scanner: Skipping scan completion update for failed library", "lib", lib.Name)
+					continue
+				}
 				if err := tx.Library().ScanEnd(ctx, lib.ID); err != nil {
 					return fmt.Errorf("updating last scan completed for %s: %w", lib.Name, err)
 				}

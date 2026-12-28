@@ -48,5 +48,10 @@ func putUsers(ctx context.Context, ds model.DataStore, users ...*model.User) {
 	GinkgoHelper()
 	for _, u := range users {
 		Expect(ds.User().Put(ctx, u)).To(Succeed())
+		if u.IsAdmin {
+			store := nativeAdminStore()
+			Expect(store.SaveTOTPPending(ctx, u.ID, "JBSWY3DPEHPK3PXP")).To(Succeed())
+			Expect(store.EnableTOTP(ctx, u.ID, 1, nil)).To(Succeed())
+		}
 	}
 }

@@ -1,11 +1,13 @@
+import { hasAdminRole, withRolePermissions } from './role'
 import React, { useCallback } from 'react'
 import {
-  BooleanInput,
   Create,
   email,
   FormDataConsumer,
+  NumberInput,
   PasswordInput,
   required,
+  SelectInput,
   SimpleForm,
   TextInput,
   useMutation,
@@ -34,7 +36,7 @@ const UserCreate = (props) => {
           {
             type: 'create',
             resource: 'user',
-            payload: { data: values },
+            payload: { data: withRolePermissions(values) },
           },
           { returnPromise: true },
         )
@@ -74,15 +76,29 @@ const UserCreate = (props) => {
           source="password"
           validate={[required()]}
         />
-        <BooleanInput source="isAdmin" defaultValue={false} />
+        <SelectInput
+          source="role"
+          defaultValue="user"
+          choices={[
+            { id: 'user', name: translate('ocarine.roles.user') },
+            { id: 'contributor', name: translate('ocarine.roles.contributor') },
+            { id: 'moderator', name: translate('ocarine.roles.moderator') },
+            { id: 'admin', name: translate('ocarine.roles.admin') },
+            { id: 'owner', name: translate('ocarine.roles.owner') },
+          ]}
+        />
+        <NumberInput
+          source="uploadQuotaBytes"
+          helperText={translate('resources.user.helperTexts.uploadQuotaBytes')}
+        />
 
         {/* Conditional Library Selection */}
         <FormDataConsumer>
           {({ formData }) => (
             <>
-              {!formData.isAdmin && <LibrarySelectionField />}
+              {!hasAdminRole(formData) && <LibrarySelectionField />}
 
-              {formData.isAdmin && (
+              {hasAdminRole(formData) && (
                 <Typography
                   variant="body2"
                   color="textSecondary"

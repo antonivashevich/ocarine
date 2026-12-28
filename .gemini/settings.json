@@ -1,0 +1,38 @@
+{
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "read_file|list_directory",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.local/bin/graphify\" hook-guard gemini"
+          }
+        ]
+      },
+      {
+        "matcher": "^run_shell_command$",
+        "hooks": [
+          {
+            "name": "impeccable-session",
+            "type": "command",
+            "command": "[ ! -f \"$HOME/.gemini/skills/impeccable/scripts/impeccable\" ] || \"$HOME/.gemini/skills/impeccable/scripts/impeccable\" hook",
+            "timeout": 5000
+          }
+        ]
+      }
+    ],
+    "AfterAgent": [
+      {
+        "hooks": [
+          {
+            "name": "impeccable-completion",
+            "type": "command",
+            "command": "[ ! -f \"$HOME/.gemini/skills/impeccable/scripts/impeccable\" ] || \"$HOME/.gemini/skills/impeccable/scripts/impeccable\" hook",
+            "timeout": 30000
+          }
+        ]
+      }
+    ]
+  }
+}
