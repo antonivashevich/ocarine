@@ -13,6 +13,6 @@ Each stage leaves the application usable. [Product](PRODUCT.md) defines scope. [
 | 0.7 Mobile | Verify touch navigation, installation, service worker updates and supported lock-screen controls on mobile browsers. |
 | [0.8 Infrastructure](INFRASTRUCTURE.md) | Rehearse database migration and rollback on a copy. Measure cache behavior, NAS failure recovery and load against the agreed targets. |
 | [0.9 Beta](BETA.md) | Exercise upgrade and data preservation, Subsonic compatibility, end-to-end playback, accessibility, security and performance. Record unresolved risks. |
-| 1.0 Release | Validate a clean Compose install and an upgrade from the supported baseline. Document configuration, recovery and release checks. |
+| [1.0 Release](RELEASE.md) | Validate a clean Compose install and an upgrade from the supported baseline. Document configuration, recovery and release checks. |
 
 After 1.0, prioritize audio embeddings and semantic search, moderated uploads, advanced playlists, social features, Recap, offline playback, synchronized devices and native iOS and Android clients. Notifications remain deferred.
