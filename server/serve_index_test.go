@@ -42,6 +42,14 @@ var _ = Describe("serveIndex", func() {
 		Expect(config).To(BeAssignableToTypeOf(map[string]any{}))
 	})
 
+	DescribeTable("reports whether the proxy restricts administration", func(mode string, restricted bool) {
+		r := httptest.NewRequestWithContext(ctx, http.MethodGet, "/index.html", nil)
+		r.Header.Set("X-Ocarine-Access", mode)
+		w := httptest.NewRecorder()
+		serveIndex(ds, fs, nil)(w, r)
+		Expect(extractAppConfig(w.Body.String())).To(HaveKeyWithValue("restrictedAdmin", restricted))
+	}, Entry("public", "public", true), Entry("local", "", false))
+
 	It("sets firstTime = true when User table is empty", func() {
 		r := httptest.NewRequestWithContext(ctx, http.MethodGet, "/index.html", nil)
 		w := httptest.NewRecorder()

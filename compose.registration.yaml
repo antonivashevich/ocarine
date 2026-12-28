@@ -1,0 +1,21 @@
+services:
+  app:
+    networks: [outbound]
+    volumes:
+      - type: bind
+        source: ./data/email-registration.json
+        target: /data/email-registration.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/social-public.json
+        target: /data/social-login.json
+        read_only: true
+        bind:
+          create_host_path: false
+  proxy:
+    environment:
+      REGISTRATION_PATHS: "/auth/register/code /auth/register/verify"
+networks:
+  outbound:

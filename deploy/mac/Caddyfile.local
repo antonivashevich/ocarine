@@ -1,0 +1,12 @@
+{
+	admin off
+	auto_https disable_redirects
+	servers {
+		protocols h1 h2
+	}
+}
+localhost {
+	tls internal
+	request_header -X-Ocarine-Access
+	import /etc/caddy/proxy.caddy
+}

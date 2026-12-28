@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import './ocarine.css'
 import { useDispatch } from 'react-redux'
 import { useMediaQuery } from '@material-ui/core'
@@ -23,6 +23,9 @@ const useStyles = makeStyles({
 })
 
 const Layout = (props) => {
+  const [enrolling, setEnrolling] = useState(
+    () => localStorage.getItem('twoFactorSetupRequired') === 'true',
+  )
   const theme = useCurrentTheme()
   const classes = useStyles()
   const dispatch = useDispatch()
@@ -36,8 +39,8 @@ const Layout = (props) => {
     TOGGLE_MENU: useCallback(() => dispatch(toggleSidebar()), [dispatch]),
   }
 
-  if (localStorage.getItem('twoFactorSetupRequired') === 'true') {
-    return <SecurityPage enrollment />
+  if (enrolling) {
+    return <SecurityPage enrollment onContinue={() => setEnrolling(false)} />
   }
 
   return (

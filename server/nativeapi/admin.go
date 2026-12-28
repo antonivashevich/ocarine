@@ -214,6 +214,15 @@ func (api *Router) enableTwoFactor(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to generate recovery codes", http.StatusInternalServerError)
 		return
 	}
+	payload := map[string]any{"enabled": true, "recoveryCodes": plain}
+	if model.IsAdminRole(usr.EffectiveRole()) {
+		account, err := api.ds.User().FindByUsernameWithPassword(r.Context(), usr.UserName)
+		if err != nil || account == nil || account.ID != usr.ID || account.Password == "" {
+			http.Error(w, "Failed to prepare playback", http.StatusInternalServerError)
+			return
+		}
+		server.AddPlaybackCredentials(payload, account.Password)
+	}
 	if err := store.EnableTOTP(r.Context(), usr.ID, step, hashed); err != nil {
 		http.Error(w, "Failed to enable 2FA", http.StatusInternalServerError)
 		return
@@ -225,10 +234,8 @@ func (api *Router) enableTwoFactor(w http.ResponseWriter, r *http.Request) {
 	}
 	request.SetTokenEpoch(r.Context(), epoch)
 	_ = store.RecordAudit(r.Context(), usr.ID, usr.UserName, "auth.2fa.enabled", "user", usr.ID, requestIP(r), nil)
-	_ = rest.RespondWithJSON(w, http.StatusOK, map[string]any{
-		"enabled":       true,
-		"recoveryCodes": plain,
-	})
+	w.Header().Set("Cache-Control", "no-store")
+	_ = rest.RespondWithJSON(w, http.StatusOK, payload)
 }
 
 func (api *Router) verifyCurrentTOTPOrRecovery(ctx context.Context, userID, code string) (bool, bool) {

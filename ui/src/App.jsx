@@ -145,7 +145,11 @@ const Admin = (props) => {
           {...playlist}
           options={{ subMenu: 'playlist' }}
         />,
-        <Resource name="user" {...user} options={{ subMenu: 'settings' }} />,
+        <Resource
+          name="user"
+          {...(config.restrictedAdmin ? { edit: user.edit } : user)}
+          options={{ subMenu: 'settings' }}
+        />,
         <Resource
           name="player"
           {...player}

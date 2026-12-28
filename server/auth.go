@@ -94,19 +94,23 @@ func buildAuthPayload(user *model.User) map[string]any {
 		payload["twoFactorSetupRequired"] = true
 		return payload
 	}
+	AddPlaybackCredentials(payload, user.Password)
+	return payload
+}
+
+// AddPlaybackCredentials supplies the web player only after all required login factors have passed.
+func AddPlaybackCredentials(payload map[string]any, password string) {
 	bytes := make([]byte, 3)
 	_, err := rand.Read(bytes)
 	if err != nil {
-		log.Error("Could not create subsonic salt", "user", user.UserName, err)
-		return payload
+		log.Error("Could not create subsonic salt", err)
+		return
 	}
 	subsonicSalt := hex.EncodeToString(bytes)
 	payload["subsonicSalt"] = subsonicSalt
 
-	subsonicToken := md5.Sum([]byte(user.Password + subsonicSalt))
+	subsonicToken := md5.Sum([]byte(password + subsonicSalt))
 	payload["subsonicToken"] = hex.EncodeToString(subsonicToken[:])
-
-	return payload
 }
 
 // MaxLoginBodySize bounds the payload of login-type routes across all APIs.

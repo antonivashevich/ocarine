@@ -1,0 +1,53 @@
+{
+	admin off
+	auto_https disable_redirects
+	servers {
+		protocols h1 h2
+	}
+}
+ocarine.xyz {
+	tls {
+		issuer acme {
+			dir https://acme-v02.api.letsencrypt.org/directory
+			disable_http_challenge
+		}
+	}
+	@private_auth path /auth/createAdmin /auth/createAdmin* /auth/register /api/v1/auth/setup /api/v1/auth/setup/*
+	respond @private_auth 404
+
+	@closed_registration {
+		path /auth/register/*
+		not {
+			method POST
+			path {$REGISTRATION_PATHS:/auth/register}
+		}
+	}
+	respond @closed_registration 404
+
+	@private_admin path /api/admin /api/admin/* /api/inspect /api/inspect/* /api/config /api/config/* /api/library /api/library/* /api/missing /api/missing/* /api/plugin /api/plugin/* /api/metadata /api/metadata/* /api/user/*/library /api/user/*/library/* /api/radio/*/image /api/radio/*/image/*
+	respond @private_admin 404
+
+	@private_ops path /debug /debug/* /metrics /metrics/*
+	respond @private_ops 404
+
+	@private_subsonic_admin path /rest/getUsers /rest/getUsers.view /rest/getUsers/ /rest/startScan /rest/startScan.view /rest/startScan/ /rest/createInternetRadioStation /rest/createInternetRadioStation.view /rest/createInternetRadioStation/ /rest/updateInternetRadioStation /rest/updateInternetRadioStation.view /rest/updateInternetRadioStation/ /rest/deleteInternetRadioStation /rest/deleteInternetRadioStation.view /rest/deleteInternetRadioStation/
+	respond @private_subsonic_admin 404
+
+	@admin_users path /api/user /api/user/
+	respond @admin_users 404
+
+	@admin_users_mutate {
+		method POST DELETE
+		path /api/user/*
+	}
+	respond @admin_users_mutate 404
+
+	@admin_write {
+		method POST PUT PATCH DELETE
+		path /api/transcoding /api/transcoding/* /api/radio /api/radio/*
+	}
+	respond @admin_write 404
+
+	request_header X-Ocarine-Access public
+	import /etc/caddy/proxy.caddy
+}

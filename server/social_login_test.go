@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -35,6 +36,7 @@ var _ = Describe("Social login", func() {
 		router = chi.NewRouter()
 		router.Get("/{provider}/start", startSocialLogin)
 		router.Get("/{provider}/callback", socialCallback)
+		router.Post("/{provider}/callback", socialCallback)
 		configure("https://music.example.org", "")
 	})
 	get := func(target string, cookie *http.Cookie) *httptest.ResponseRecorder {
@@ -82,13 +84,18 @@ var _ = Describe("Social login", func() {
 		Expect(keys.AddKey(pub)).To(Succeed())
 		p := readSocialConfig(GinkgoT().Context()).providers()[provider]
 		clientID := p.ClientID
-		token, err := jwt.NewBuilder().Issuer(p.issuer).Audience([]string{clientID}).Subject("external").IssuedAt(time.Now()).Expiration(time.Now().Add(time.Minute)).Claim("nonce", "bound").Build()
+		token, err := jwt.NewBuilder().Issuer(p.issuer).Audience([]string{clientID}).Subject("external").IssuedAt(time.Now()).Expiration(time.Now().Add(time.Minute)).Claim("nonce", "bound").Claim("email", "New@Example.org").Claim("email_verified", provider == "google").Build()
 		Expect(err).NotTo(HaveOccurred())
 		signed, err := jwt.Sign(token, jwt.WithKey(jwa.RS256(), k))
 		Expect(err).NotTo(HaveOccurred())
 		sub, err := p.verify(string(signed), "bound", keys)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(sub).To(Equal("external"))
+		Expect(sub.subject).To(Equal("external"))
+		if provider == "google" {
+			Expect(sub.email).To(Equal("new@example.org"))
+		} else {
+			Expect(sub.email).To(BeEmpty())
+		}
 		_, err = p.verify(string(signed), "wrong", keys)
 		Expect(err).To(HaveOccurred())
 		p.ClientID = "another"
@@ -99,6 +106,49 @@ var _ = Describe("Social login", func() {
 		_, err = p.verify(string(signed), "bound", keys)
 		Expect(err).To(HaveOccurred())
 	}, Entry("Google", "google"), Entry("Apple", "apple"))
+	It("accepts an Apple form callback only with the initiating browser cookie", func() {
+		data := `{"origin":"https://music.example.org","apple":{"clientID":"service","clientSecret":"secret","allowRegistration":true}}`
+		Expect(os.WriteFile(filepath.Join(conf.Server().DataFolder.String(), "social-login.json"), []byte(data), 0600)).To(Succeed())
+		w := get("/apple/start", nil)
+		location, err := url.Parse(w.Header().Get("Location"))
+		Expect(err).NotTo(HaveOccurred())
+		Expect(location.Query().Get("response_mode")).To(Equal("form_post"))
+		Expect(location.Query().Get("scope")).To(Equal("email"))
+		cookie := w.Result().Cookies()[0]
+		Expect(cookie.SameSite).To(Equal(http.SameSiteNoneMode))
+		req := httptest.NewRequestWithContext(GinkgoT().Context(), http.MethodPost, "/apple/callback", strings.NewReader("error=access_denied&state="+location.Query().Get("state")))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.AddCookie(cookie)
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, req)
+		Expect(response.Code).To(Equal(303))
+		Expect(response.Header().Get("Location")).To(Equal("https://music.example.org/music/app/"))
+	})
+	It("creates only regular accounts and binds subsequent logins to the same provider identity", func() {
+		ctx := GinkgoT().Context()
+		ds := persistence.New(db.Db())
+		auth.Init(ctx, ds)
+		result := loginResult{"google", "subject", "web", "listener@example.org"}
+		_, err := result.localUser(ctx, ds, true)
+		Expect(err).To(MatchError(errRegistrationConflict))
+		_, err = auth.CreateFirstAdmin(ctx, ds, "owner", "password", nil)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(result.localUser(ctx, ds, false)).To(BeEmpty())
+		missing := result
+		missing.email = ""
+		Expect(missing.localUser(ctx, ds, true)).To(BeEmpty())
+		id, err := result.localUser(ctx, ds, true)
+		Expect(err).NotTo(HaveOccurred())
+		u, err := ds.User().Get(ctx, id)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(u.IsAdmin).To(BeFalse())
+		Expect(u.Email).To(Equal("listener@example.org"))
+		Expect(missing.localUser(ctx, ds, false)).To(Equal(id))
+		result.provider = "apple"
+		_, err = result.localUser(ctx, ds, true)
+		Expect(err).To(MatchError(errRegistrationConflict))
+		Expect(ds.User().CountAll(ctx)).To(Equal(int64(2)))
+	})
 	It("issues one local session only for an explicitly linked identity", func() {
 		ctx := GinkgoT().Context()
 		ds := persistence.New(db.Db())
@@ -112,7 +162,7 @@ var _ = Describe("Social login", func() {
 			socialIndex(httptest.NewRecorder(), req, ds, app)
 			return app
 		}
-		result := loginResult{"google", "external", "web"}
+		result := loginResult{"google", "external", "web", ""}
 		results.Set("ticket", result, time.Minute)
 		Expect(consume()).NotTo(HaveKey("socialAuth"))
 		configure("https://music.example.org", user.ID)

@@ -89,7 +89,7 @@ const CustomUserMenu = ({ onClick, ...rest }) => {
 
   const renderUserMenuItemLink = () => {
     const userResource = resourceDefinition('user')
-    if (!userResource) {
+    if (!userResource || (permissions === 'admin' && config.restrictedAdmin)) {
       return null
     }
     if (permissions !== 'admin') {
@@ -161,7 +161,7 @@ const CustomUserMenu = ({ onClick, ...rest }) => {
           onClick={onClick}
           sidebarIsOpen={true}
         />
-        {permissions === 'admin' && (
+        {permissions === 'admin' && !config.restrictedAdmin && (
           <MenuItemLink
             className={classes.root}
             activeClassName={classes.active}

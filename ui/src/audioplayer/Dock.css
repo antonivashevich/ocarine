@@ -194,6 +194,20 @@
 .oc-expanded .oc-track ul {
   display: flex;
   grid-column: 2;
+  width: 100%;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.oc-expanded .oc-track ul .item {
+  gap: 8px;
+}
+.oc-expanded .oc-toolbar-secondary {
+  display: flex;
+  flex: none;
+}
+.oc-expanded .oc-track ul button {
+  width: 40px;
+  height: 40px;
 }
 .oc-expanded .oc-center {
   display: flex;

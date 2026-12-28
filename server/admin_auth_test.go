@@ -98,7 +98,7 @@ var _ = Describe("Admin auth controls, 2FA login, device limits and password res
 
 		data := fmt.Sprintf(`{"origin":"https://music.example.org","google":{"clientID":"web","clientSecret":"secret","users":{"ext-sub":%q}}}`, u.ID)
 		Expect(os.WriteFile(filepath.Join(conf.Server().DataFolder.String(), "social-login.json"), []byte(data), 0600)).To(Succeed())
-		results.Set("social-ticket", loginResult{"google", "ext-sub", "web"}, time.Minute)
+		results.Set("social-ticket", loginResult{"google", "ext-sub", "web", ""}, time.Minute)
 		sreq := httptest.NewRequestWithContext(ctx, http.MethodGet, "/app/", nil)
 		sreq.AddCookie(&http.Cookie{Name: "__Host-nd_result", Value: "social-ticket"})
 		app := map[string]any{}

@@ -138,11 +138,21 @@ var _ = Describe("Admin and Security native API routes", func() {
 			bytes.NewBufferString(fmt.Sprintf(`{"code":%q}`, code)), ownerToken))
 		Expect(ew.Code).To(Equal(http.StatusOK))
 
+		var enabled map[string]any
+		Expect(json.Unmarshal(ew.Body.Bytes(), &enabled)).To(Succeed())
+		Expect(enabled["subsonicSalt"]).NotTo(BeEmpty())
+		Expect(enabled["subsonicToken"]).NotTo(BeEmpty())
+		Expect(enabled["recoveryCodes"]).To(HaveLen(auth.RecoveryCodeCount))
+		Expect(ew.Header().Get("Cache-Control")).To(ContainSubstring("no-store"))
+
 		stale := httptest.NewRecorder()
 		router.ServeHTTP(stale, createAuthenticatedRequest(http.MethodGet, "/admin/overview", nil, ownerToken))
 		Expect(stale.Code).To(Equal(http.StatusUnauthorized))
 		ownerToken = ew.Header().Get("X-ND-Authorization")
 		Expect(ownerToken).NotTo(BeEmpty())
+		overview := httptest.NewRecorder()
+		router.ServeHTTP(overview, createAuthenticatedRequest(http.MethodGet, "/admin/overview", nil, ownerToken))
+		Expect(overview.Code).To(Equal(http.StatusOK))
 		repeat := httptest.NewRecorder()
 		router.ServeHTTP(repeat, createAuthenticatedRequest(http.MethodPost, "/security/2fa/setup", nil, ownerToken))
 		Expect(repeat.Code).To(Equal(http.StatusConflict))

@@ -1,0 +1,9 @@
+# Place before the com.apple filter anchor. Preserve the system's scrub and translation rules.
+pass quick on lo0 all
+pass out all keep state
+pass in quick inet proto udp from any port 67 to any port 68
+pass in quick inet6 proto udp from any port 547 to any port 546
+pass in quick inet proto icmp icmp-type { unreach, timex, paramprob }
+pass in quick inet6 proto ipv6-icmp icmp6-type { 1, 2, 3, 4, 130, 131, 132, 133, 134, 135, 136, 143 }
+pass in quick proto tcp from any to self port 443 flags S/SA keep state
+block drop in quick all

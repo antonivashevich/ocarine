@@ -1,5 +1,7 @@
 # Local Compose deployment
 
+For the dedicated Mac installation at `ocarine.xyz`, use the [HTTPS deployment guide](MAC-DEPLOYMENT.md).
+
 This profile builds the checkout using the existing Dockerfile. It creates a separate data volume with a fresh SQLite database. It does not import the host installation or its authentication settings.
 
 1. Mount the NAS with SMB or NFS on the host. Verify that the expected music is visible and Docker can read the directory.

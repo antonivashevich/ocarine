@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { useTranslate, useNotify, useLogout } from 'react-admin'
+import { QRCodeSVG } from 'qrcode.react'
 import { Title } from '../common'
 import { adminFetch } from './api'
 import './admin.css'
@@ -10,7 +11,7 @@ const formatTime = (value) => {
   return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString()
 }
 
-const SecurityPage = ({ enrollment = false }) => {
+const SecurityPage = ({ enrollment = false, onContinue }) => {
   const translate = useTranslate()
   const notify = useNotify()
   const logout = useLogout()
@@ -68,10 +69,17 @@ const SecurityPage = ({ enrollment = false }) => {
     setBusy(true)
     setError('')
     try {
+      const session = localStorage.getItem('sessionId')
       const data = await adminFetch('/api/security/2fa/enable', {
         method: 'POST',
         body: JSON.stringify({ code }),
       })
+      if (session !== localStorage.getItem('sessionId')) return
+      if (data.subsonicToken && data.subsonicSalt) {
+        localStorage.setItem('subsonic-token', data.subsonicToken)
+        localStorage.setItem('subsonic-salt', data.subsonicSalt)
+        localStorage.setItem('twoFactorSetupRequired', 'false')
+      }
       setSetup(null)
       setCode('')
       setRecoveryCodes(data.recoveryCodes || [])
@@ -164,21 +172,17 @@ const SecurityPage = ({ enrollment = false }) => {
   }
 
   return (
-    <main className="oc-admin-page">
-      <Title subTitle={translate('ocarine.security.title')} />
+    <main className="oc-admin-page" data-enrollment={enrollment}>
+      {!enrollment && <Title subTitle="ocarine.security.title" />}
       <header className="oc-admin-header">
         <h1>{translate('ocarine.security.title')}</h1>
         {enrollment && (
           <button
             type="button"
-            className="oc-admin-button"
+            className="oc-admin-btn"
             onClick={() => logout()}
           >
-            {translate(
-              status?.enabled
-                ? 'ocarine.security.signInAgain'
-                : 'ra.auth.logout',
-            )}
+            {translate('ra.auth.logout')}
           </button>
         )}
       </header>
@@ -228,14 +232,26 @@ const SecurityPage = ({ enrollment = false }) => {
             <p className="oc-admin-muted">
               {translate('ocarine.security.setupInstructions')}
             </p>
-            <div className="oc-admin-label">
-              {translate('ocarine.security.secretKey')}
-            </div>
-            <div className="oc-admin-code-box">{setup.secret}</div>
-            <div className="oc-admin-label">
-              {translate('ocarine.security.otpauthUri')}
-            </div>
-            <div className="oc-admin-code-box">{setup.uri}</div>
+            <QRCodeSVG
+              className="oc-setup-qr"
+              value={setup.uri}
+              size={244}
+              level="M"
+              marginSize={4}
+              role="img"
+              aria-label={translate('ocarine.security.qrLabel')}
+            />
+            <details className="oc-setup-manual">
+              <summary>{translate('ocarine.security.manualSetup')}</summary>
+              <div className="oc-admin-label">
+                {translate('ocarine.security.secretKey')}
+              </div>
+              <div className="oc-admin-code-box">{setup.secret}</div>
+              <div className="oc-admin-label">
+                {translate('ocarine.security.otpauthUri')}
+              </div>
+              <div className="oc-admin-code-box">{setup.uri}</div>
+            </details>
             <div className="oc-admin-actions">
               <label htmlFor="oc-2fa-enable-code" className="oc-admin-label">
                 {translate('ocarine.security.verificationCode')}
@@ -261,7 +277,10 @@ const SecurityPage = ({ enrollment = false }) => {
                 type="button"
                 className="oc-admin-btn"
                 disabled={busy}
-                onClick={() => setSetup(null)}
+                onClick={() => {
+                  setSetup(null)
+                  setCode('')
+                }}
               >
                 {translate('ra.action.cancel')}
               </button>
@@ -284,7 +303,17 @@ const SecurityPage = ({ enrollment = false }) => {
           </div>
         )}
 
-        {status?.enabled && (
+        {enrollment && recoveryCodes?.length > 0 && (
+          <button
+            type="button"
+            className="oc-admin-btn oc-admin-btn-primary"
+            onClick={onContinue}
+          >
+            {translate('ocarine.security.continue')}
+          </button>
+        )}
+
+        {!enrollment && status?.enabled && (
           <div>
             <p className="oc-admin-muted">
               {translate('ocarine.security.recoveryRemaining', {

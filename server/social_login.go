@@ -28,6 +28,7 @@ type socialProvider struct {
 	ClientID                       string
 	ClientSecret                   string
 	Users                          map[string]string
+	AllowRegistration              bool
 	issuer, authorize, token, keys string
 }
 
@@ -86,7 +87,7 @@ func (cfg socialConfig) providers() map[string]socialProvider {
 }
 
 type loginAttempt struct{ provider, browser, nonce, verifier, callback, clientID string }
-type loginResult struct{ provider, subject, clientID string }
+type loginResult struct{ provider, subject, clientID, email string }
 
 var attempts = ttlcache.New(ttlcache.WithCapacity[string, loginAttempt](2048))
 var results = ttlcache.New(ttlcache.WithCapacity[string, loginResult](512))
@@ -102,10 +103,14 @@ func (cfg socialConfig) callback(name string) string {
 	return cfg.Origin + path.Join("/", conf.Server().BasePath, "auth", name, "callback")
 }
 
-func (cfg socialConfig) setCookie(w http.ResponseWriter, name, value string, seconds int) {
-	http.SetCookie(w, &http.Cookie{Name: cfg.cookieName(name), Value: value, Path: "/",
-		HttpOnly: true, Secure: true,
-		SameSite: http.SameSiteLaxMode, MaxAge: seconds})
+func (cfg socialConfig) setCookie(w http.ResponseWriter, name, value string, seconds int, crossSite bool) {
+	cookie := &http.Cookie{Name: cfg.cookieName(name), Value: value, Path: "/",
+		HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode, MaxAge: seconds}
+	if crossSite {
+		// Apple's form POST needs the temporary browser binding across sites.
+		cookie.SameSite = http.SameSiteNoneMode
+	}
+	http.SetCookie(w, cookie)
 }
 
 func startSocialLogin(w http.ResponseWriter, r *http.Request) {
@@ -129,30 +134,44 @@ func startSocialLogin(w http.ResponseWriter, r *http.Request) {
 		q.Set("code_challenge", base64.RawURLEncoding.EncodeToString(digest[:]))
 		q.Set("code_challenge_method", "S256")
 	}
+	if p.AllowRegistration {
+		if name == "apple" {
+			q.Set("scope", "email")
+			q.Set("response_mode", "form_post")
+		} else {
+			q.Set("scope", "openid email")
+		}
+	}
 	attempts.Set(state, a, 5*time.Minute)
-	cfg.setCookie(w, "nd_login", a.browser, 300)
+	cfg.setCookie(w, "nd_login", a.browser, 300, name == "apple" && p.AllowRegistration)
 	w.Header().Set("Cache-Control", "no-store")
 	http.Redirect(w, r, p.authorize+"?"+q.Encode(), http.StatusFound)
 }
 
-func (p socialProvider) verify(raw, nonce string, keys jwk.Set) (string, error) {
+func (p socialProvider) verify(raw, nonce string, keys jwk.Set) (loginResult, error) {
 	token, err := jwt.ParseString(raw, jwt.WithKeySet(keys), jwt.WithValidate(true))
 	if err != nil {
-		return "", err
+		return loginResult{}, err
 	}
 	if err = jwt.Validate(token, jwt.WithIssuer(p.issuer), jwt.WithAudience(p.ClientID), jwt.WithRequiredClaim("exp"), jwt.WithRequiredClaim("iat"), jwt.WithClaimValue("nonce", nonce)); err != nil {
-		return "", err
+		return loginResult{}, err
 	}
 	aud, _ := token.Audience()
 	sub, _ := token.Subject()
 	var azp string
 	if len(aud) != 1 || sub == "" || (token.Has("azp") && (token.Get("azp", &azp) != nil || azp != p.ClientID)) {
-		return "", errors.New("invalid identity")
+		return loginResult{}, errors.New("invalid identity")
 	}
-	return sub, nil
+	result := loginResult{subject: sub, clientID: p.ClientID}
+	var email string
+	var verified any
+	if token.Get("email_verified", &verified) == nil && (verified == true || verified == "true") && token.Get("email", &email) == nil && validMailbox(email) {
+		result.email = strings.ToLower(email)
+	}
+	return result, nil
 }
 
-func (p socialProvider) exchange(ctx context.Context, a loginAttempt, code string) (string, error) {
+func (p socialProvider) exchange(ctx context.Context, a loginAttempt, code string) (loginResult, error) {
 	ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
 	defer cancel()
 	form := url.Values{"client_id": {p.ClientID}, "client_secret": {p.ClientSecret}, "code": {code}, "grant_type": {"authorization_code"}, "redirect_uri": {a.callback}}
@@ -161,24 +180,24 @@ func (p socialProvider) exchange(ctx context.Context, a loginAttempt, code strin
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, p.token, strings.NewReader(form.Encode()))
 	if err != nil {
-		return "", err
+		return loginResult{}, err
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	client := http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	res, err := client.Do(req)
 	if err != nil {
-		return "", err
+		return loginResult{}, err
 	}
 	defer res.Body.Close()
 	var reply struct {
 		IDToken string `json:"id_token"`
 	}
 	if res.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(res.Body, 65536)).Decode(&reply) != nil || reply.IDToken == "" {
-		return "", errors.New("identity exchange failed")
+		return loginResult{}, errors.New("identity exchange failed")
 	}
 	keys, err := jwk.Fetch(ctx, p.keys)
 	if err != nil {
-		return "", err
+		return loginResult{}, err
 	}
 	return p.verify(reply.IDToken, a.nonce, keys)
 }
@@ -194,6 +213,13 @@ func socialCallback(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	q := r.URL.Query()
+	if r.Method == http.MethodPost {
+		if name != "apple" || r.ParseForm() != nil {
+			http.Error(w, "Invalid callback", http.StatusBadRequest)
+			return
+		}
+		q = r.PostForm
+	}
 	item, found := attempts.GetAndDelete(q.Get("state"))
 	cookie, err := r.Cookie(cfg.cookieName("nd_login"))
 	if !found || err != nil || item.Value().browser != cookie.Value ||
@@ -201,17 +227,18 @@ func socialCallback(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
 		return
 	}
-	cfg.setCookie(w, "nd_login", "", -1)
+	cfg.setCookie(w, "nd_login", "", -1, false)
 	result := loginResult{provider: name, clientID: p.ClientID}
 	if q.Get("code") != "" && !q.Has("error") {
-		sub, err := p.exchange(r.Context(), item.Value(), q.Get("code"))
+		identity, err := p.exchange(r.Context(), item.Value(), q.Get("code"))
 		if err == nil {
-			result.subject = sub
+			result.subject = identity.subject
+			result.email = identity.email
 		}
 	}
 	ticket := rand.Text()
 	results.Set(ticket, result, time.Minute)
-	cfg.setCookie(w, "nd_result", ticket, 60)
+	cfg.setCookie(w, "nd_result", ticket, 60, false)
 	http.Redirect(w, r, cfg.Origin+path.Join("/", conf.Server().BasePath, "app")+"/", http.StatusSeeOther)
 }
 
@@ -232,7 +259,7 @@ func socialIndex(w http.ResponseWriter, r *http.Request, ds model.DataStore, app
 	if err != nil {
 		return
 	}
-	cfg.setCookie(w, "nd_result", "", -1)
+	cfg.setCookie(w, "nd_result", "", -1, false)
 	item, ok := results.GetAndDelete(cookie.Value)
 	if !ok {
 		return
@@ -243,7 +270,13 @@ func socialIndex(w http.ResponseWriter, r *http.Request, ds model.DataStore, app
 	if result.subject == "" || p.ClientID != result.clientID {
 		return
 	}
-	id := p.Users[result.subject]
+	id, mapped := p.Users[result.subject]
+	if !mapped {
+		id, err = result.localUser(r.Context(), ds, p.AllowRegistration)
+		if err != nil {
+			return
+		}
+	}
 	if id == "" {
 		_ = adminStore().RecordAudit(r.Context(), "", result.provider, "auth.social.unlinked_rejected", "provider", result.provider, clientIP(r), nil)
 		app["socialSubject"] = result.subject
@@ -281,4 +314,34 @@ func socialIndex(w http.ResponseWriter, r *http.Request, ds model.DataStore, app
 	}
 	delete(app, "socialError")
 	app["socialAuth"] = payload
+}
+
+// localUser binds identities to the provider and client, never to a matching mailbox.
+func (result loginResult) localUser(ctx context.Context, ds model.DataStore, register bool) (string, error) {
+	identity, err := json.Marshal([]string{result.provider, result.clientID, result.subject})
+	if err != nil {
+		return "", err
+	}
+	key := "social_identity_" + base64.RawURLEncoding.EncodeToString(identity)
+	id, err := ds.Property().Get(ctx, key)
+	if !errors.Is(err, model.ErrNotFound) {
+		return id, err
+	}
+	if !register || result.email == "" {
+		return "", nil
+	}
+	err = ds.WithTxImmediate(func(tx model.DataStore) error {
+		existing, err := tx.Property().Get(ctx, key)
+		if !errors.Is(err, model.ErrNotFound) {
+			id = existing
+			return err
+		}
+		u := &model.User{UserName: result.email, Email: result.email, Name: strings.SplitN(result.email, "@", 2)[0], NewPassword: rand.Text() + rand.Text()}
+		if err := createRegisteredUser(ctx, tx, u); err != nil {
+			return err
+		}
+		id = u.ID
+		return tx.Property().Put(ctx, key, id)
+	})
+	return id, err
 }

@@ -1,0 +1,9 @@
+services:
+  proxy:
+    ports: !override
+      - "443:443/tcp"
+    volumes:
+      - ./deploy/mac/Caddyfile.public:/etc/caddy/Caddyfile:ro
+      - public_tls:/data
+volumes:
+  public_tls:

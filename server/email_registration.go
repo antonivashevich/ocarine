@@ -291,22 +291,27 @@ var errRegistrationConflict = errors.New("registration unavailable")
 
 func (s *registrations) create(ctx context.Context, email, password string) error {
 	return s.ds.WithTxImmediate(func(tx model.DataStore) error {
-		count, err := tx.User().CountAll(ctx)
-		if err != nil {
-			return err
-		}
-		if count == 0 {
-			return errRegistrationConflict
-		}
-		matches, err := tx.User().CountAll(ctx, model.QueryOptions{Filters: sqlb.Expr("user_name = ? COLLATE NOCASE OR email = ? COLLATE NOCASE", email, email)})
-		if err != nil {
-			return err
-		}
-		if matches != 0 {
-			return errRegistrationConflict
-		}
-		return tx.User().Put(ctx, &model.User{UserName: email, Email: email, Name: strings.SplitN(email, "@", 2)[0], NewPassword: password})
+		return createRegisteredUser(ctx, tx, &model.User{UserName: email, Email: email, Name: strings.SplitN(email, "@", 2)[0], NewPassword: password})
 	})
+}
+
+func createRegisteredUser(ctx context.Context, tx model.DataStore, user *model.User) error {
+	email := user.Email
+	count, err := tx.User().CountAll(ctx)
+	if err != nil {
+		return err
+	}
+	if count == 0 {
+		return errRegistrationConflict
+	}
+	matches, err := tx.User().CountAll(ctx, model.QueryOptions{Filters: sqlb.Expr("user_name = ? COLLATE NOCASE OR email = ? COLLATE NOCASE", email, email)})
+	if err != nil {
+		return err
+	}
+	if matches != 0 {
+		return errRegistrationConflict
+	}
+	return tx.User().Put(ctx, user)
 }
 
 func (s *registrations) handler(verify bool) http.HandlerFunc {

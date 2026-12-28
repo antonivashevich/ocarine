@@ -1,0 +1,52 @@
+name: ocarine-mac
+services:
+  app:
+    image: ocarine-local:1.0.1
+    pull_policy: never
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    environment:
+      ND_ENABLEINSIGHTS: "false"
+      ND_ENABLEEXTERNALSERVICES: "false"
+      ND_ENABLEGRAVATAR: "false"
+      ND_SCANNER_SCANONSTARTUP: "true"
+    volumes:
+      - library_data:/data
+      - type: bind
+        source: ${OCARINE_MUSIC_DIR:?Set the absolute music directory}
+        target: /music
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:4533/ping"]
+      interval: 15s
+      timeout: 4s
+      retries: 5
+      start_period: 5s
+  proxy:
+    image: caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:443:443/tcp"
+    networks: [edge, backend]
+    volumes:
+      - ./deploy/mac/Caddyfile.local:/etc/caddy/Caddyfile:ro
+      - ./deploy/mac/proxy.caddy:/etc/caddy/proxy.caddy:ro
+      - local_tls:/data
+      - config:/config
+networks:
+  edge:
+  backend:
+    internal: true
+volumes:
+  library_data:
+    external: true
+    name: ocarine_mac_v1
+  local_tls:
+  config:

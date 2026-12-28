@@ -234,6 +234,7 @@ func (s *Server) mountAuthenticationRoutes() chi.Router {
 		r.With(ClientIPRateLimiter(20, 10*time.Minute)).Post("/password/reset/verify", resets.handler(true))
 		r.Get("/{provider}/start", startSocialLogin)
 		r.Get("/{provider}/callback", socialCallback)
+		r.Post("/{provider}/callback", socialCallback)
 	})
 }
 

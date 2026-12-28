@@ -9,14 +9,14 @@ import config from '../config'
 
 let store
 
-const mocks = vi.hoisted(() => ({ resources: [] }))
+const mocks = vi.hoisted(() => ({ resources: [], permissions: 'admin' }))
 
 vi.mock('react-admin', () => ({
   AppBar: ({ userMenu }) => <div data-testid="appbar">{userMenu}</div>,
-  MenuItemLink: ({ primaryText }) => <div>{primaryText}</div>,
+  MenuItemLink: ({ primaryText, to }) => <a href={to}>{primaryText}</a>,
   useNotify: () => vi.fn(),
   useTranslate: () => (x) => x,
-  usePermissions: () => ({ permissions: 'admin' }),
+  usePermissions: () => ({ permissions: mocks.permissions }),
   getResources: () => mocks.resources,
 }))
 
@@ -42,13 +42,53 @@ vi.mock('../dialogs', () => ({
 
 describe('<AppBar />', () => {
   beforeEach(() => {
+    config.restrictedAdmin = false
     config.devActivityPanel = true
     config.enableNowPlaying = true
     config.enableQuickConnect = false
+    mocks.permissions = 'admin'
     mocks.resources = []
     store = createStore(combineReducers({ activity: activityReducer }), {
       activity: { nowPlayingCount: 0 },
     })
+  })
+
+  it.each([true, false])(
+    'matches user management links to proxy restrictions (%s)',
+    (restricted) => {
+      config.restrictedAdmin = restricted
+      mocks.resources = [
+        { name: 'user', hasList: true, options: { subMenu: 'settings' } },
+      ]
+      render(
+        <Provider store={store}>
+          <AppBar />
+        </Provider>,
+      )
+      for (const label of ['resources.user.name', 'ocarine.admin.title']) {
+        expect(screen.queryByText(label) !== null).toBe(!restricted)
+      }
+    },
+  )
+
+  it('keeps the personal profile link for a listener on the public proxy', () => {
+    config.restrictedAdmin = true
+    mocks.permissions = 'user'
+    mocks.resources = [{ name: 'user', options: { subMenu: 'settings' } }]
+    localStorage.setItem('userId', 'listener')
+    try {
+      render(
+        <Provider store={store}>
+          <AppBar />
+        </Provider>,
+      )
+      expect(screen.getByText('resources.user.name')).toHaveAttribute(
+        'href',
+        '/user/listener',
+      )
+    } finally {
+      localStorage.removeItem('userId')
+    }
   })
 
   it('renders NowPlayingPanel when enabled', () => {
