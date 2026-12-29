@@ -35,7 +35,15 @@ const routes = [
   config.restrictedAdmin ? (
     <Route
       exact
-      path={['/admin', '/user', '/user/create']}
+      path={[
+        '/admin',
+        '/user',
+        '/user/create',
+        '/library',
+        '/missing',
+        '/plugin',
+        '/transcoding',
+      ]}
       render={() => <Redirect to="/" />}
       key="restrictedAdmin"
     />

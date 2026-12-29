@@ -137,7 +137,9 @@ const Admin = (props) => {
         />,
         <Resource
           name="radio"
-          {...(permissions === 'admin' ? radio.admin : radio.all)}
+          {...(permissions === 'admin' && !config.restrictedAdmin
+            ? radio.admin
+            : radio.all)}
         />,
         config.enableSharing && <Resource name="share" {...share} />,
         <Resource
@@ -155,7 +157,7 @@ const Admin = (props) => {
           {...player}
           options={{ subMenu: 'settings', label: 'resources.player.menuName' }}
         />,
-        permissions === 'admin' ? (
+        permissions === 'admin' && !config.restrictedAdmin ? (
           <Resource
             name="transcoding"
             {...transcoding}
@@ -164,21 +166,23 @@ const Admin = (props) => {
         ) : (
           <Resource name="transcoding" />
         ),
-        permissions === 'admin' ? (
+        permissions === 'admin' && !config.restrictedAdmin ? (
           <Resource
             name="library"
             {...library}
             options={{ subMenu: 'settings' }}
           />
         ) : null,
-        permissions === 'admin' ? (
+        permissions === 'admin' && !config.restrictedAdmin ? (
           <Resource
             name="missing"
             {...missing}
             options={{ subMenu: 'settings' }}
           />
         ) : null,
-        permissions === 'admin' && config.pluginsEnabled ? (
+        permissions === 'admin' &&
+        !config.restrictedAdmin &&
+        config.pluginsEnabled ? (
           <Resource
             name="plugin"
             {...plugin}

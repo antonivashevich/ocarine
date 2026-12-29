@@ -2,6 +2,10 @@
 
 Create the first administrator with a password. By default, social sign-in requires an existing Navidrome user. Each provider has its own mapping from the verified subject (`sub`) to the immutable local user ID. Matching an email never links an existing account. Password login and Subsonic clients continue to work.
 
+## Pause registration
+
+In local Administration, save the global registration pause to stop new email, Google and Apple accounts. Existing accounts can still sign in through enabled providers. The badges reflect the configured providers and current form values. Save to apply changes. Resuming restores each method’s own settings. Review the default libraries before allowing new accounts. Restarting the process clears pending login requests and email codes. Start sign-in again or request a fresh code.
+
 ## Configure providers
 
 Store the following as `social-login.json` inside the configured DataFolder. Keep it outside version control and readable only by the server account (mode 0600). The server reads it on each sign-in. Missing or invalid settings disable social sign-in. Leave unused credentials empty.

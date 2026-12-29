@@ -91,7 +91,9 @@ export const playSimilar = async (
     const { data } = await dataProvider.pulseMix({
       ...pulse,
       artists: [artist],
-      genres: seedRecord?.genre ? [seedRecord.genre] : [],
+      genres: seedRecord?.genre
+        ? [seedRecord.genre]
+        : options.albumGenres || [],
     })
     songs = data
     if (seedId) {

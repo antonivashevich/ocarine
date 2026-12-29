@@ -79,7 +79,6 @@ const PlayerToolbar = ({ id, isRadio }) => {
               provider,
               dispatch,
               { ...(preferences() || defaults), mode: 'pulse' },
-              false,
               id,
             ))
           )

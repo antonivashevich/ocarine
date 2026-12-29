@@ -2,6 +2,7 @@ package persistence
 
 import (
 	"context"
+	"encoding/json"
 	"slices"
 	"time"
 
@@ -131,9 +132,22 @@ func (r *mediaFileRepository) PulseMix(ctx context.Context, opts model.PulseOpti
 			}
 			if len(opts.Artists)+len(opts.Genres) == 0 && opts.Activity == "" {
 				query = query.LeftJoin("json_each(?) scheduled ON scheduled.value=media_file.id", tracks).OrderBy("scheduled.key IS NULL", "scheduled.key")
+				// Check a complete edition against today's filters before ranking the entire library.
+				var saved []string
+				if err := json.Unmarshal([]byte(tracks), &saved); err != nil {
+					return nil, err
+				}
+				if len(saved) == 24 && (opts.Familiarity == nil || *opts.Familiarity == 70) {
+					ids, err = r.rankPulse(ctx, query.Where(Eq{"media_file.id": saved}), opts, now)
+					if err != nil {
+						return nil, err
+					}
+				}
 			}
 		}
-		ids, err = r.rankPulse(ctx, query, opts, now)
+		if len(ids) < 24 {
+			ids, err = r.rankPulse(ctx, query, opts, now)
+		}
 	}
 	if err != nil || len(ids) == 0 {
 		return model.MediaFiles{}, err

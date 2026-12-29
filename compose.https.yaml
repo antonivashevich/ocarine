@@ -1,0 +1,29 @@
+services:
+  ocarine:
+    ports: !reset []
+    networks:
+      backend:
+        aliases: [app]
+  proxy:
+    extends:
+      file: compose.base.yaml
+      service: proxy
+    depends_on:
+      ocarine:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--cacert", "/data/caddy/pki/authorities/local/root.crt", "https://localhost/ping"]
+      interval: 15s
+      timeout: 4s
+      retries: 5
+      start_period: 10s
+    ports:
+      - "127.0.0.1:${OCARINE_HTTPS_PORT:-8443}:443/tcp"
+    networks: [edge, backend]
+networks:
+  edge:
+  backend:
+    internal: true
+volumes:
+  local_tls:
+  config:

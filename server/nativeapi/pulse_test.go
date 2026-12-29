@@ -150,6 +150,22 @@ var _ = Describe("Pulse", func() {
 			Expect(call("POST", "/pulse/mix", body).Code).To(Equal(400), body)
 		}
 	})
+	It("refills a full daily mix after a skip or loss of access", func() {
+		for id := range strings.SplitSeq("abcdefghijklmnopqrstuvwxyz", "") {
+			add(id, "one", "Jazz")
+		}
+		first := mix(`{"mode":"daily"}`)
+		Expect(first).To(HaveLen(24))
+		Expect(mix(`{"mode":"daily"}`)).To(Equal(first))
+		blocked := first[0]
+		next := mix(`{"mode":"daily","queued":["` + blocked + `"]}`)
+		Expect(next).To(HaveLen(24))
+		Expect(next).NotTo(ContainElement(blocked))
+		Expect(mix(`{"mode":"daily","libraries":[999]}`)).To(BeEmpty())
+		Expect(ds.User().SetUserLibraries(ctx, listener.ID, nil)).To(Succeed())
+		Expect(mix(`{"mode":"daily"}`)).To(BeEmpty())
+	})
+
 	It("refreshes stale editions and rechecks access, dislikes and starts against the live library", func() {
 		add("a", "one", "Jazz")
 		add("b", "two", "Rock")

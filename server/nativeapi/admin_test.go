@@ -100,12 +100,13 @@ var _ = Describe("Admin and Security native API routes", func() {
 			Expect(store.SaveTOTPPending(ctx, id, "JBSWY3DPEHPK3PXP")).To(Succeed())
 			Expect(store.EnableTOTP(ctx, id, 1, nil)).To(Succeed())
 		}
-		body := bytes.NewBufferString(`{"emailRegistrationEnabled":false,"maxSessionsPerUser":5}`)
+		body := bytes.NewBufferString(`{"registrationPaused":true,"emailRegistrationEnabled":false,"maxSessionsPerUser":5}`)
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, createAuthenticatedRequest(http.MethodPut, "/admin/auth-settings", body, adminToken))
 		Expect(w.Code).To(Equal(http.StatusOK))
 		var settings model.AuthSettings
 		Expect(json.Unmarshal(w.Body.Bytes(), &settings)).To(Succeed())
+		Expect(settings.RegistrationPaused).To(BeTrue())
 		Expect(settings.EmailRegistrationEnabled).To(BeFalse())
 		Expect(settings.MaxSessionsPerUser).To(Equal(5))
 

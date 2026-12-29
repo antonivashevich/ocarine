@@ -1,4 +1,8 @@
 services:
+  app:
+    environment:
+      ND_TRANSCODING_MAXCONCURRENT: "${OCARINE_TRANSCODES:-8}"
+      ND_TRANSCODING_MAXCONCURRENTPERUSER: "${OCARINE_USER_TRANSCODES:-2}"
   proxy:
     ports: !override
       - "443:443/tcp"

@@ -66,7 +66,9 @@ describe('<AdminPage />', () => {
         return Promise.resolve({
           emailRegistrationConfigured: true,
           emailRegistrationEnabled: true,
-          googleConfigured: false,
+          registrationPaused: false,
+          googleConfigured: true,
+          googleRegistrationConfigured: true,
           googleEnabled: true,
           appleConfigured: false,
           appleEnabled: false,
@@ -94,13 +96,20 @@ describe('<AdminPage />', () => {
     const toggle = await screen.findByLabelText(
       /ocarine.admin.emailRegistration/,
     )
+    expect(screen.getAllByText('ocarine.admin.signupOpen')).toHaveLength(2)
     fireEvent.click(toggle)
+    expect(screen.getAllByText('ocarine.admin.signupOpen')).toHaveLength(1)
+    fireEvent.click(screen.getByLabelText('ocarine.admin.pauseRegistration'))
+    expect(screen.getAllByText('ocarine.admin.signupClosed')).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: 'ra.action.save' }))
 
     await waitFor(() => {
       expect(mocks.adminFetch).toHaveBeenCalledWith(
         '/api/admin/auth-settings',
-        expect.objectContaining({ method: 'PUT' }),
+        expect.objectContaining({
+          method: 'PUT',
+          body: expect.stringContaining('"registrationPaused":true'),
+        }),
       )
     })
   })

@@ -180,3 +180,55 @@ it('keeps system playback controls in sync and releases them on queue clear', ()
     vi.unstubAllGlobals()
   }
 })
+
+it('closes lyrics when the next track is instrumental', () => {
+  const audio = new Audio()
+  const view = (lyrics) => (
+    <MemoryRouter>
+      <Dock
+        audio={audio}
+        state={{
+          queue: [{ uuid: lyrics || 'next', name: 'Track', song: { lyrics } }],
+        }}
+      />
+    </MemoryRouter>
+  )
+  const { rerender } = render(view('[{"line":[{"value":"Line"}]}]'))
+  fireEvent.click(screen.getByRole('button', { name: 'ocarine.lyrics' }))
+  expect(screen.getByText('Line')).toBeVisible()
+  rerender(view(null))
+  expect(screen.queryByRole('complementary')).toBeNull()
+})
+
+it('closes the upcoming list for Pulse and keeps next available', () => {
+  const audio = new Audio()
+  audio.playNext = vi.fn()
+  const view = (song) => (
+    <MemoryRouter>
+      <Dock
+        audio={audio}
+        state={{
+          queue: [
+            { uuid: '1', name: 'One', song },
+            { uuid: '2', name: 'Two', song },
+          ],
+        }}
+      />
+    </MemoryRouter>
+  )
+  const { rerender } = render(view({}))
+  fireEvent.click(
+    screen.getByLabelText('ocarine.queue', { selector: 'button' }),
+  )
+  expect(screen.getByText('Two')).toBeVisible()
+  rerender(view({ pulse: { session: 'mix' } }))
+  expect(screen.queryByText('Two')).toBeNull()
+  for (const key of ['queue', 'shuffle']) {
+    expect(screen.queryByRole('button', { name: 'ocarine.' + key })).toBeNull()
+  }
+  fireEvent.click(screen.getByLabelText('ocarine.next'))
+  expect(audio.playNext).toHaveBeenCalledOnce()
+  rerender(view({}))
+  expect(screen.getByLabelText('ocarine.queue')).toBeVisible()
+  expect(screen.getByLabelText('ocarine.shuffle')).toBeVisible()
+})

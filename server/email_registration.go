@@ -64,7 +64,8 @@ func registrationSettings(ctx context.Context) (registrationMail, bool) {
 	if !ok || !cfg.Enabled {
 		return registrationMail{}, false
 	}
-	if !adminStore().LoadAuthPolicy(ctx).EmailRegistrationEnabled {
+	policy := adminStore().LoadAuthPolicy(ctx)
+	if policy.RegistrationPaused || !policy.EmailRegistrationEnabled {
 		return registrationMail{}, false
 	}
 	return cfg, true

@@ -53,3 +53,15 @@ it('uses Pulse eligibility and marks radio tracks for the rolling guard', async 
     }),
   })
 })
+
+it('keeps the selected album genres when external radio is unavailable', async () => {
+  subsonic.getSimilarSongs2.mockRejectedValue(new Error('offline'))
+  const provider = { pulseMix: vi.fn().mockResolvedValue({ data: [] }) }
+  await playSimilar(provider, vi.fn(), vi.fn(), 'album', {
+    artistId: 'artist',
+    albumGenres: ['Jazz'],
+  })
+  expect(provider.pulseMix).toHaveBeenCalledWith(
+    expect.objectContaining({ artists: ['artist'], genres: ['Jazz'] }),
+  )
+})

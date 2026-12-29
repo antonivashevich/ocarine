@@ -114,7 +114,11 @@ export default function Dock({
     queue[state.savedPlayIndex] ||
     queue[0]
   const song = track?.song
-  const lastPulseTrack = song?.pulse && queue.at(-1) === track
+  const isPulse = !!song?.pulse
+  useEffect(() => {
+    if (isPulse && panel === 'queue') set('')
+  }, [isPulse, panel])
+  const lastPulseTrack = isPulse && queue.at(-1) === track
   const next = useCallback(() => {
     onSkip?.()
     if (lastPulseTrack) audio.pause()
@@ -204,6 +208,9 @@ export default function Dock({
   const change = (m) => dispatch(setPlayMode(m))
   const one = mode === 'singleLoop'
   const lyrics = parseLyrics(song?.lyrics)
+  useEffect(() => {
+    if (panel === 'lyrics' && !lyrics?.length) set('')
+  }, [panel, lyrics?.length])
   return (
     <div
       data-idle={!track}
@@ -395,14 +402,15 @@ export default function Dock({
         </div>
         <div className="oc-center">
           <div>
-            {button(
-              'shuffle',
-              RiShuffleLine,
-              () => change(mode === 'shufflePlay' ? 'order' : 'shufflePlay'),
-              mode === 'shufflePlay',
-              !track || !audio,
-              { 'aria-pressed': mode === 'shufflePlay' },
-            )}
+            {!isPulse &&
+              button(
+                'shuffle',
+                RiShuffleLine,
+                () => change(mode === 'shufflePlay' ? 'order' : 'shufflePlay'),
+                mode === 'shufflePlay',
+                !track || !audio,
+                { 'aria-pressed': mode === 'shufflePlay' },
+              )}
             {button('prev', RiSkipBackFill, () => audio.playPrev())}
             {button(
               playing ? 'pause' : 'play',
@@ -460,17 +468,19 @@ export default function Dock({
                   panel === 'lyrics' ? 'oc-panel-lyrics' : undefined,
               },
             )}
-          {button(
-            'queue',
-            RiPlayListLine,
-            () => toggle('queue'),
-            panel === 'queue',
-            !track || !audio,
-            {
-              'aria-expanded': panel === 'queue',
-              'aria-controls': panel === 'queue' ? 'oc-panel-queue' : undefined,
-            },
-          )}
+          {!isPulse &&
+            button(
+              'queue',
+              RiPlayListLine,
+              () => toggle('queue'),
+              panel === 'queue',
+              !track || !audio,
+              {
+                'aria-expanded': panel === 'queue',
+                'aria-controls':
+                  panel === 'queue' ? 'oc-panel-queue' : undefined,
+              },
+            )}
           {button(
             'mute',
             volume ? RiVolumeUpLine : RiVolumeMuteLine,

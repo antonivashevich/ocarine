@@ -1,0 +1,34 @@
+services:
+  app:
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    environment:
+      ND_BACKUP_PATH: /data/backups
+      ND_BACKUP_SCHEDULE: "0 3 * * *"
+      ND_BACKUP_COUNT: "7"
+      ND_ENABLEINSIGHTS: "false"
+      ND_ENABLEEXTERNALSERVICES: "false"
+      ND_ENABLEGRAVATAR: "false"
+      ND_SCANNER_SCANONSTARTUP: "true"
+    volumes:
+      - type: bind
+        source: ${OCARINE_MUSIC_DIR:-./music}
+        target: /music
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:4533/ping"]
+      interval: 15s
+      timeout: 4s
+      retries: 5
+      start_period: 5s
+  proxy:
+    image: caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ./deploy/mac/Caddyfile.local:/etc/caddy/Caddyfile:ro
+      - ./deploy/mac/proxy.caddy:/etc/caddy/proxy.caddy:ro
+      - local_tls:/data
+      - config:/config

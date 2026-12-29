@@ -620,7 +620,7 @@ const FormLogin = ({
                 ? translate('ra.auth.social_unlinked', {
                     subject: config.socialSubject,
                   })
-                : translate('ra.auth.sign_in_error')}
+                : translate('ra.auth.social_retry')}
             </div>
           )}
           {!!config.socialProviders?.length && (

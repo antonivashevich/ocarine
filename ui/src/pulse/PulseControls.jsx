@@ -12,7 +12,6 @@ import { Autocomplete } from '@material-ui/lab'
 import { useDataProvider, useTranslate, useNotify } from 'react-admin'
 import { useDispatch } from 'react-redux'
 import {
-  RiShuffleLine,
   RiPlayFill,
   RiEqualizerLine,
   RiHistoryLine,
@@ -276,14 +275,13 @@ export default function PulseControls({ artists, genres, empty }) {
   const [panel, show] = useState('')
   const [busy, setBusy] = useState(false)
   const [draft, setDraft] = useState(() => preferences() || defaults)
-  const [shuffle, setShuffle] = useState(false)
   const [exhausted, setExhausted] = useState(false)
-  const start = async (settings, random = false, seed = '') => {
+  const start = async (settings, seed = '') => {
     if (busy) return
     setBusy(true)
     setExhausted(false)
     try {
-      const ok = await playPulse(provider, dispatch, settings, random, seed)
+      const ok = await playPulse(provider, dispatch, settings, seed)
       setExhausted(!ok)
       show('')
     } catch {
@@ -292,11 +290,8 @@ export default function PulseControls({ artists, genres, empty }) {
       setBusy(false)
     }
   }
-  const open = (random, edit = false) => {
-    const saved = preferences()
-    if (!edit) return start(saved || defaults, random)
-    setDraft(saved || defaults)
-    setShuffle(random)
+  const openSettings = () => {
+    setDraft(preferences() || defaults)
     show('settings')
   }
   const save = (settings) => {
@@ -305,24 +300,19 @@ export default function PulseControls({ artists, genres, empty }) {
     } catch {
       notify('ra.page.error', 'warning')
     }
-    start(settings, shuffle)
+    start(settings)
   }
   return (
     <>
-      <button disabled={empty || busy} onClick={() => open(false)}>
+      <button
+        disabled={empty || busy}
+        onClick={() => start(preferences() || defaults)}
+      >
         <RiPlayFill size={23} />
         {t('ocarine.playPulse')}
       </button>
-      <button
-        disabled={empty || busy}
-        aria-label={t('ocarine.shuffle')}
-        title={t('ocarine.shuffle')}
-        onClick={() => open(true)}
-      >
-        <RiShuffleLine size={20} />
-      </button>
       <div className="oc-pulse-links">
-        <button onClick={() => open(false, true)}>
+        <button onClick={openSettings}>
           <RiEqualizerLine />
           {t('pulse.settings')}
         </button>
@@ -350,11 +340,7 @@ export default function PulseControls({ artists, genres, empty }) {
           {panel === 'history' ? (
             <History
               start={(id) =>
-                start(
-                  { ...(preferences() || defaults), mode: 'pulse' },
-                  false,
-                  id,
-                )
+                start({ ...(preferences() || defaults), mode: 'pulse' }, id)
               }
             />
           ) : (

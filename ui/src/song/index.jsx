@@ -25,7 +25,7 @@ const CollectionEmpty = () => {
   return (
     <Box textAlign="center" p={4}>
       <LibraryMusicIcon color="action" fontSize="large" />
-      <Typography variant="h6">
+      <Typography variant="h6" component="h2">
         {translate('resources.collection.name')}
       </Typography>
       <Typography color="textSecondary">

@@ -146,6 +146,7 @@ describe('Home music cards', () => {
   })
   it('starts the available mix immediately from Pulse without opening a modal', async () => {
     await openHome()
+    expect(screen.queryByRole('button', { name: 'ocarine.shuffle' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'ocarine.playPulse' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     await waitFor(() =>

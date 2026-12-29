@@ -1,16 +1,17 @@
-name: ocarine
+name: ocarine-local
 services:
   ocarine:
-    build: .
+    extends:
+      file: compose.base.yaml
+      service: app
+    build:
+      context: .
+      args:
+        GIT_TAG: "${OCARINE_VERSION:-v1.0.2}"
+        GIT_SHA: "${OCARINE_REVISION:-local}"
     ports:
       - "127.0.0.1:${OCARINE_PORT:-4534}:4533"
     volumes:
       - data:/data
-      - type: bind
-        source: ${OCARINE_MUSIC_DIR:?Set OCARINE_MUSIC_DIR to the mounted NAS directory}
-        target: /music
-        read_only: true
-        bind:
-          create_host_path: false
 volumes:
   data:

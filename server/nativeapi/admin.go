@@ -317,18 +317,15 @@ func (api *Router) regenerateRecoveryCodes(w http.ResponseWriter, r *http.Reques
 
 func buildAuthSettings(ctx context.Context) model.AuthSettings {
 	policy := nativeAdminStore().LoadAuthPolicy(ctx)
-	emailCfg, googleCfg, appleCfg := server.AuthProviderPresence()
-	return model.AuthSettings{
-		EmailRegistrationConfigured: emailCfg,
-		EmailRegistrationEnabled:    policy.EmailRegistrationEnabled,
-		GoogleConfigured:            googleCfg,
-		GoogleEnabled:               policy.GoogleEnabled,
-		AppleConfigured:             appleCfg,
-		AppleEnabled:                policy.AppleEnabled,
-		RequirePrivileged2FA:        true,
-		MaxSessionsPerUser:          policy.MaxSessionsPerUser,
-		BotProtectionEnabled:        policy.BotProtectionEnabled,
-	}
+	settings := server.AuthProviderPresence()
+	settings.RegistrationPaused = policy.RegistrationPaused
+	settings.EmailRegistrationEnabled = policy.EmailRegistrationEnabled
+	settings.GoogleEnabled = policy.GoogleEnabled
+	settings.AppleEnabled = policy.AppleEnabled
+	settings.RequirePrivileged2FA = true
+	settings.MaxSessionsPerUser = policy.MaxSessionsPerUser
+	settings.BotProtectionEnabled = policy.BotProtectionEnabled
+	return settings
 }
 
 func (api *Router) getAuthSettings(w http.ResponseWriter, r *http.Request) {
@@ -338,6 +335,7 @@ func (api *Router) getAuthSettings(w http.ResponseWriter, r *http.Request) {
 func (api *Router) updateAuthSettings(w http.ResponseWriter, r *http.Request) {
 	usr, _ := request.UserFrom(r.Context())
 	var input struct {
+		RegistrationPaused       *bool `json:"registrationPaused"`
 		EmailRegistrationEnabled *bool `json:"emailRegistrationEnabled"`
 		GoogleEnabled            *bool `json:"googleEnabled"`
 		AppleEnabled             *bool `json:"appleEnabled"`
@@ -351,6 +349,9 @@ func (api *Router) updateAuthSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	store := nativeAdminStore()
 	policy := store.LoadAuthPolicy(r.Context())
+	if input.RegistrationPaused != nil {
+		policy.RegistrationPaused = *input.RegistrationPaused
+	}
 	if input.EmailRegistrationEnabled != nil {
 		policy.EmailRegistrationEnabled = *input.EmailRegistrationEnabled
 	}
@@ -375,6 +376,7 @@ func (api *Router) updateAuthSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = store.RecordAudit(r.Context(), usr.ID, usr.UserName, "admin.auth_settings.updated", "settings", "auth", requestIP(r), map[string]any{
+		"registrationPaused":       policy.RegistrationPaused,
 		"emailRegistrationEnabled": policy.EmailRegistrationEnabled,
 		"googleEnabled":            policy.GoogleEnabled,
 		"appleEnabled":             policy.AppleEnabled,

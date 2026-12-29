@@ -46,14 +46,20 @@ func adminStore() *persistence.AdminStore {
 }
 
 // AuthProviderPresence reports which external auth configs are present without exposing secrets.
-func AuthProviderPresence() (emailConfigured, googleConfigured, appleConfigured bool) {
+func AuthProviderPresence() model.AuthSettings {
 	mailCfg, ok := mailFileSettings()
-	emailConfigured = ok && mailCfg.Enabled
+	emailConfigured := ok && mailCfg.Enabled
 	raw := readRawSocialConfig()
 	providers := raw.providers()
-	_, googleConfigured = providers["google"]
-	_, appleConfigured = providers["apple"]
-	return emailConfigured, googleConfigured, appleConfigured
+	google, googleConfigured := providers["google"]
+	apple, appleConfigured := providers["apple"]
+	return model.AuthSettings{
+		EmailRegistrationConfigured:  emailConfigured,
+		GoogleConfigured:             googleConfigured,
+		AppleConfigured:              appleConfigured,
+		GoogleRegistrationConfigured: google.AllowRegistration,
+		AppleRegistrationConfigured:  apple.AllowRegistration,
+	}
 }
 
 func clientIP(r *http.Request) string {

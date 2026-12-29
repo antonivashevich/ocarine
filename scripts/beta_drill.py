@@ -151,6 +151,18 @@ def browser():
         page.locator("input[type=password]").fill(lab.password)
         page.keyboard.press("Enter")
         page.wait_for_url("**/#/")
+
+        def multi_artist(route):
+            response = route.fetch()
+            songs = response.json()
+            artists = [{"id": str(i), "name": f"Artist {i}"} for i in range(1, 7)]
+            for song in songs:
+                if song["title"] == "Alpha":
+                    song["artist"] = " • ".join(a["name"] for a in artists)
+                    song["participants"] = {"artist": artists}
+            route.fulfill(response=response, json=songs)
+
+        page.route("**/api/song?*", multi_artist)
         page.goto(lab.base + "/app/#/song")
         play = page.get_by_role("button", name="Play Alpha", exact=True)
         play.wait_for()
@@ -166,6 +178,29 @@ def browser():
             "() => Array.from(document.querySelectorAll('audio')).some(a=>!a.paused && a.currentTime>0)"
         )
         print("keyboard playback ms", round(1000 * (time.monotonic() - start)))
+        dock = page.locator(".oc-dock")
+        artists = dock.locator(".oc-track small a")
+        check(artists.count() == 6, "artist links")
+        for width in (1920, 390, 320, 1280):
+            page.set_viewport_size({"width": width, "height": 900})
+            page.wait_for_timeout(250)
+            check(
+                artists.evaluate_all(
+                    "links => links.every(a => a.offsetTop === links[0].offsetTop)"
+                ),
+                f"stacked artists at {width}px",
+            )
+            check(
+                dock.evaluate("""dock => {
+                    const bar = dock.getBoundingClientRect()
+                    return [...dock.querySelectorAll('.oc-track img, .oc-center button')]
+                        .every(el => {
+                            const r = el.getBoundingClientRect()
+                            return !r.height || (r.top >= bar.top && r.bottom <= bar.bottom)
+                        })
+                }"""),
+                f"clipped player at {width}px",
+            )
         page.get_by_role("button", name="Pause", exact=True).first.click()
         page.wait_for_function(
             "() => Array.from(document.querySelectorAll('audio')).every(a=>a.paused)"
@@ -192,7 +227,26 @@ def browser():
             "src => Array.from(document.querySelectorAll('audio')).some(a=>!a.paused && a.currentTime>0 && a.currentSrc!==src)",
             arg=first_url,
         )
+        failures = []
+        for width, height in ((390, 844), (320, 568), (1440, 900)):
+            page.set_viewport_size({"width": width, "height": height})
+            for route, selector in (
+                ("security", ".oc-admin-table"),
+                ("song", ".MuiList-root li button" if width < 500 else "table"),
+                ("explore", ".oc-explore-links"),
+                ("collection", ".oc-favourites"),
+            ):
+                page.goto(lab.base + "/app/#/" + route)
+                page.locator(selector).first.wait_for()
+                page.wait_for_timeout(500)
+                actual, issues = page.evaluate(
+                    """async()=>[document.documentElement.scrollWidth,
+                    (await axe.run()).violations.map(v=>[v.id,v.nodes[0].target])]"""
+                )
+                if actual > width or issues:
+                    failures.append((width, route, actual, issues))
         chrome.close()
+        check(not failures, failures)
         print("queue and navigation OK")
 
 
@@ -222,7 +276,8 @@ def playback():
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        sys.exit("Usage: python3 scripts/beta_drill.py OFFLINE_BACKUP")
-    upgrade(Path(sys.argv[1]))
+        sys.exit("Usage: python3 scripts/beta_drill.py OFFLINE_BACKUP|--playback-only")
+    if sys.argv[1] != "--playback-only":
+        upgrade(Path(sys.argv[1]))
     with lab.isolated():
         playback()

@@ -1,14 +1,8 @@
 import { v4 as uuid } from 'uuid'
-import { playTracks, addTracks, shuffleTracks, setPlayMode } from '../actions'
+import { playTracks, addTracks, setPlayMode } from '../actions'
 import { mixOptions, outcome } from './session'
 
-export async function playPulse(
-  provider,
-  dispatch,
-  settings,
-  shuffle = false,
-  seed = '',
-) {
+export async function playPulse(provider, dispatch, settings, seed = '') {
   const pulse = mixOptions(settings, uuid(), seed)
   const { data } = await provider.pulseMix(pulse)
   if (!data.length) return false
@@ -16,7 +10,7 @@ export async function playPulse(
     data.map((song) => [song.id, { ...song, pulse }]),
   )
   dispatch(setPlayMode('order'))
-  dispatch(shuffle ? shuffleTracks(tracks) : playTracks(tracks))
+  dispatch(playTracks(tracks))
   return true
 }
 
@@ -66,7 +60,7 @@ export function createPulsePlayback(
                 latest.some((item, i) => item.uuid !== order[i])
               )
                 return
-              const existing = new Set(latest.map((t) => t.trackId))
+              const existing = new Set(queued)
               const more = data.filter((t) => !existing.has(t.id))
               if (more.length)
                 dispatch(

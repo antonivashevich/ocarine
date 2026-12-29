@@ -108,3 +108,16 @@ it('discards an in-flight refill when the listener removes a queued track', asyn
   await Promise.resolve()
   expect(dispatch).not.toHaveBeenCalled()
 })
+
+it('can refill from unplayed tracks skipped by jumping to the end', async () => {
+  const { engine, track, provider, queue, dispatch } = setup()
+  queue.unshift({ ...track, uuid: 'skipped', trackId: 'b' })
+  provider.pulseMix.mockResolvedValue({ data: [{ id: 'b' }] })
+  engine.started(track)
+  await vi.waitFor(() =>
+    expect(dispatch).toHaveBeenCalledWith({
+      type: PLAYER_ADD_TRACKS,
+      data: { b: expect.objectContaining({ id: 'b' }) },
+    }),
+  )
+})

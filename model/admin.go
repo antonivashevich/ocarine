@@ -96,15 +96,18 @@ type AuditEvent struct {
 }
 
 type AuthSettings struct {
-	EmailRegistrationConfigured bool `json:"emailRegistrationConfigured"`
-	EmailRegistrationEnabled    bool `json:"emailRegistrationEnabled"`
-	GoogleConfigured            bool `json:"googleConfigured"`
-	GoogleEnabled               bool `json:"googleEnabled"`
-	AppleConfigured             bool `json:"appleConfigured"`
-	AppleEnabled                bool `json:"appleEnabled"`
-	RequirePrivileged2FA        bool `json:"requirePrivileged2FA"`
-	MaxSessionsPerUser          int  `json:"maxSessionsPerUser"`
-	BotProtectionEnabled        bool `json:"botProtectionEnabled"`
+	RegistrationPaused           bool `json:"registrationPaused"`
+	GoogleRegistrationConfigured bool `json:"googleRegistrationConfigured"`
+	AppleRegistrationConfigured  bool `json:"appleRegistrationConfigured"`
+	EmailRegistrationConfigured  bool `json:"emailRegistrationConfigured"`
+	EmailRegistrationEnabled     bool `json:"emailRegistrationEnabled"`
+	GoogleConfigured             bool `json:"googleConfigured"`
+	GoogleEnabled                bool `json:"googleEnabled"`
+	AppleConfigured              bool `json:"appleConfigured"`
+	AppleEnabled                 bool `json:"appleEnabled"`
+	RequirePrivileged2FA         bool `json:"requirePrivileged2FA"`
+	MaxSessionsPerUser           int  `json:"maxSessionsPerUser"`
+	BotProtectionEnabled         bool `json:"botProtectionEnabled"`
 }
 
 type LibraryHealth struct {

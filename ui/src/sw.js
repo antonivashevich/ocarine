@@ -1,6 +1,7 @@
 /* eslint-disable */
 
 import { createNavigationHandler } from './swNavigation'
+import { streamWithRetry } from './swStream'
 
 // documentation: https://developers.google.com/web/tools/workbox/modules/workbox-sw
 importScripts('3rdparty/workbox/workbox-sw.js')
@@ -39,4 +40,12 @@ workbox.precaching.precacheAndRoute(self.__WB_MANIFEST)
 // Register this strategy to handle all navigations.
 workbox.routing.registerRoute(
   new workbox.routing.NavigationRoute(navigationHandler),
+)
+
+workbox.routing.registerRoute(
+  ({ sameOrigin, request, url }) =>
+    sameOrigin &&
+    request.destination === 'audio' &&
+    /\/rest\/(stream|getTranscodeStream)(\.view)?$/.test(url.pathname),
+  streamWithRetry,
 )

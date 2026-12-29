@@ -22,6 +22,7 @@ import (
 )
 
 const (
+	PropRegistrationPaused       = "admin_registration_paused"
 	PropEmailRegistrationEnabled = "admin_email_registration_enabled"
 	PropGoogleLoginEnabled       = "admin_google_login_enabled"
 	PropAppleLoginEnabled        = "admin_apple_login_enabled"
@@ -382,6 +383,7 @@ func (s *AdminStore) CountAudit(ctx context.Context) (int64, error) {
 }
 
 type StoredAuthPolicy struct {
+	RegistrationPaused       bool
 	EmailRegistrationEnabled bool
 	GoogleEnabled            bool
 	AppleEnabled             bool
@@ -417,6 +419,7 @@ func boolProp(props model.PropertyRepository, ctx context.Context, key string, f
 func (s *AdminStore) LoadAuthPolicy(ctx context.Context) StoredAuthPolicy {
 	p := DefaultAuthPolicy()
 	props := NewPropertyRepository(s.db)
+	p.RegistrationPaused = boolProp(props, ctx, PropRegistrationPaused, false)
 	p.EmailRegistrationEnabled = boolProp(props, ctx, PropEmailRegistrationEnabled, p.EmailRegistrationEnabled)
 	p.GoogleEnabled = boolProp(props, ctx, PropGoogleLoginEnabled, p.GoogleEnabled)
 	p.AppleEnabled = boolProp(props, ctx, PropAppleLoginEnabled, p.AppleEnabled)
@@ -435,6 +438,7 @@ func (s *AdminStore) SaveAuthPolicy(ctx context.Context, p StoredAuthPolicy) err
 	}
 	props := NewPropertyRepository(s.db)
 	entries := map[string]string{
+		PropRegistrationPaused:       strconv.FormatBool(p.RegistrationPaused),
 		PropEmailRegistrationEnabled: strconv.FormatBool(p.EmailRegistrationEnabled),
 		PropGoogleLoginEnabled:       strconv.FormatBool(p.GoogleEnabled),
 		PropAppleLoginEnabled:        strconv.FormatBool(p.AppleEnabled),

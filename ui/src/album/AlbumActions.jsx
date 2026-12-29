@@ -99,6 +99,15 @@ const AlbumActions = ({
 
   const handleRadio = React.useCallback(() => {
     playSimilar(dataProvider, dispatch, notify, record.id, {
+      albumGenres: [
+        ...new Set(
+          [
+            ...(record.genres || []).map((g) => g.genre),
+            record.genre,
+            ...(ids || []).map((id) => data?.[id]?.genre),
+          ].filter(Boolean),
+        ),
+      ].slice(0, 100),
       artistId:
         record.albumArtistId || record.artistId || data?.[ids?.[0]]?.artistId,
     }).catch(() => notify('ra.page.error', 'warning'))

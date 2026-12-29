@@ -39,3 +39,11 @@ Set `BETA_CHROMIUM` to use an existing Chromium executable. The recorded run use
 | Accessibility | Check screen readers, focus order, zoom, other pages, themes and [physical phones](MOBILE.md). Recheck the checkbox adapter on React Admin or Material UI upgrades. |
 | Security | Verify live provider and email flows, privileged sign-in and HTTPS proxy configuration in staging. Local session and role checks cover a subset of access controls. |
 | Capacity | Exercise a real NAS outage, sustained concurrency, cache eviction and a full physical library scan on the target host. Synthetic bursts do not establish deployment capacity. |
+
+## Local 1.0.2-rc rehearsal, 2026-12-29
+
+Run `python3 scripts/beta_drill.py --playback-only` in the Playwright environment to skip the offline migration fixture. It creates a temporary account and audio files, checks permissions and playback, then checks Security, Songs, Explore and Collection with axe and document-width assertions at 320, 390 and 1440 CSS pixels. These passed in headless Chromium. Physical phones and real provider logins still need separate checks.
+
+`python3 scripts/load_drill.py` now includes positive durations for the synthetic million-row catalog. With 1,000 users, 100 simultaneous starts per stage and the public limits of eight global and two per user, first-byte p95 was 100 ms for direct WAV, 7,014 ms for uncached MP3 and 92 ms for cached MP3. All 300 requests completed. Cold MP3 required 92 retries. The drill staggers retries after Retry-After and permits up to three retries. It does not simulate the PWA's single retry. Set both OCARINE_TRANSCODES and OCARINE_USER_TRANSCODES to 0 for an uncapped local comparison.
+
+First daily Pulse took 2.43 seconds in the capped run. The next 30 requests retained the same 24 IDs with a p95 of 9.6 ms. These are local synthetic results. They do not predict WAN latency, sustained listening capacity or the cost of a diverse catalog.

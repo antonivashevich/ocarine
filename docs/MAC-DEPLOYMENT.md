@@ -1,12 +1,12 @@
 # Ocarine on macOS at ocarine.xyz
 
-Run from the checkout root with Docker Desktop, Compose 2.24.4+ and Python 3. Use only the explicit Compose files below. The default `compose.yaml` belongs to the old installation.
+Run from the checkout root with Docker Desktop, Compose 2.24.4+ and Python 3. Use only the explicit Compose files below. The portable `compose.yaml` starts a separate installation.
 
 ## Local installation
 
-The local image `ocarine-local:1.0.1` includes QR enrollment and session continuation after 2FA setup. Rebuild from the release checkout with `docker build --build-arg GIT_SHA="$(git rev-parse --short HEAD)" --build-arg GIT_TAG=v1.0.1 -t ocarine-local:1.0.1 .`. The external volume `ocarine_mac_v1` contains a migrated offline copy of `ocarine_data`. The old container must stay stopped. A SHA-256 checked backup of the stopped volume is in `data/mac-backups/`. It contains credentials and no audio. Protect it and make a separate encrypted off-device backup of the data and library before publishing.
+The local image `ocarine-local:1.0.2` includes QR enrollment and session continuation after 2FA setup. Rebuild from the release checkout with `docker build --build-arg GIT_SHA="$(git rev-parse --short HEAD)" --build-arg GIT_TAG=v1.0.2 -t ocarine-local:1.0.2 .`. The external volume `ocarine_mac_v1` contains a migrated offline copy of `ocarine_data`. The old container must stay stopped. A SHA-256 checked backup of the stopped volume is in `data/mac-backups/`. It contains credentials and no audio. Protect it and make a separate encrypted off-device backup of the data and library before publishing.
 
-`data/mac.env` contains only the absolute music mount as `OCARINE_MUSIC_DIR`. The library is read-only. The app network is internal. Outbound mail, third-party login and external metadata are outside this first deployment. Caddy uses a separate network for certificate issuance. Do not enable header authentication. The app may group requests behind the proxy for rate limiting. Test multi-user sign-in before increasing limits.
+`data/mac.env` specifies the absolute music mount as `OCARINE_MUSIC_DIR` and optionally pins the local image via `OCARINE_IMAGE`. The library is read-only. The app network is internal. Outbound mail, third-party login and external metadata are outside this first deployment. Caddy uses a separate network for certificate issuance. Do not enable header authentication. The app may group requests behind the proxy for rate limiting. Test multi-user sign-in before increasing limits.
 
 ```sh
 docker compose --env-file data/mac.env -f compose.mac.yaml up -d --wait
@@ -21,6 +21,18 @@ docker compose --env-file data/mac.env -f compose.mac.yaml exec -T proxy cat /da
 ```
 
 Sign in as the existing owner, enroll in 2FA, store the recovery codes offline and continue in the same session. Keep registration disabled. Verify the library and audio playback. Docker Desktop must be running and the Mac awake, on power, with the media folder accessible. Verify restart after login and sleep behavior separately.
+
+## Local recovery and image selection
+
+The Mac profile defaults to `ocarine-local:1.0.2`. An explicit `OCARINE_IMAGE` in the shell or `data/mac.env` takes precedence. Build the image first, verify recovery and keep the same image across profile changes. Check the version and revision in the startup log.
+
+```sh
+RESTORE_IMAGE=ocarine-local:1.0.2 deploy/mac/backup-check.sh
+```
+
+The check snapshots the running SQLite database into a new private directory under `data/mac-backups/`. It restores into an isolated disposable container with no network or production data mount, checks integrity, foreign keys, table counts and playlist order, then writes and verifies SHA256SUMS. Without RESTORE_IMAGE it uses the running image. Keep successful snapshots private. A missing checksum file indicates an incomplete run. Manage these manual snapshots separately.
+
+On the next Compose deployment the app schedules daily database backups at 03:00 container time under `/data/backups` and keeps seven. The Mac must be awake and Docker running. Both types of snapshot contain sensitive data in plaintext. They exclude audio and external configuration files. Local copies cannot recover a lost Mac.
 
 ## Perimeter policy
 
@@ -41,6 +53,10 @@ pfctl -nf data/ocarine.pf.conf
 This is a dry run. Inspect active rules locally with `sudo pfctl -sr` and `sudo pfctl -s info`. Loading a main ruleset can displace dynamic system rules. If the running policy differs from the file or a VPN manages PF, have the policy owner integrate the filter. With physical console access and a known-good original ruleset, test temporarily using `sudo pfctl -f data/ocarine.pf.conf`. If PF was disabled, use `sudo pfctl -E` and retain the reference token. To revert reload `sudo pfctl -f /etc/pf.conf` and release only the reference you acquired with `sudo pfctl -X TOKEN`. Never flush all states or disable PF globally. No startup files were changed. Verify filtering after every reboot. Keep the router policy in place independently.
 
 ## Publish and roll back
+
+The public profile defaults to eight concurrent transcodes and two per user. Override with `OCARINE_TRANSCODES` and `OCARINE_USER_TRANSCODES`. A busy server can return HTTP 429. The active PWA service worker retries same-origin audio once for Retry-After values of 1–15 seconds. Other clients handle this independently.
+
+After publication run `sh check-external.sh` on an independent IPv6 host with curl using a copy of `deploy/mac/check-external.sh`. It bypasses proxies, checks TLS, expects 200 on /ping and /app/ and 404 on the admin overview and user list. Exit 0 means all checks passed. It sends no notifications and requires no credentials. Check authenticated playback separately.
 
 Both profiles use the same release image. The public proxy marks requests so the UI hides Users and Administration. The API restrictions remain enforced by Caddy.
 
@@ -66,7 +82,7 @@ The optional third Compose file enables outbound networking for the app, mounts 
 - Recreate the app after replacing a mounted file by rename. Keep the Apple signing key off the server.
 
 ```sh
-docker build --build-arg GIT_SHA="$(git rev-parse --short HEAD)" --build-arg GIT_TAG=v1.0.1 -t ocarine-local:1.0.1 .
+docker build --build-arg GIT_SHA="$(git rev-parse --short HEAD)" --build-arg GIT_TAG=v1.0.2 -t ocarine-local:1.0.2 .
 docker compose --env-file data/mac.env -f compose.mac.yaml -f compose.public.yaml -f compose.registration.yaml up -d --wait
 ```
 

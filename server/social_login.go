@@ -67,6 +67,10 @@ func readRawSocialConfig() socialConfig {
 func readSocialConfig(ctx context.Context) socialConfig {
 	cfg := readRawSocialConfig()
 	policy := adminStore().LoadAuthPolicy(ctx)
+	if policy.RegistrationPaused {
+		cfg.Google.AllowRegistration = false
+		cfg.Apple.AllowRegistration = false
+	}
 	if !policy.GoogleEnabled {
 		cfg.Google = socialProvider{}
 	}

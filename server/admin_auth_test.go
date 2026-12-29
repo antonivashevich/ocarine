@@ -113,6 +113,25 @@ var _ = Describe("Admin auth controls, 2FA login, device limits and password res
 		Expect(rw.Code).To(Equal(http.StatusOK))
 	})
 
+	It("keeps sign-in available when new registrations are paused", func() {
+		dir := conf.Server().DataFolder.String()
+		config := `{"origin":"https://music.example.org","google":{"clientID":"web","clientSecret":"test","allowRegistration":true}}`
+		Expect(os.WriteFile(filepath.Join(dir, "social-login.json"), []byte(config), 0600)).To(Succeed())
+		policy := persistence.DefaultAuthPolicy()
+		policy.RegistrationPaused = true
+		Expect(store.SaveAuthPolicy(ctx, policy)).To(Succeed())
+		_, enabled := registrationSettings(ctx)
+		Expect(enabled).To(BeFalse())
+		providers := readSocialConfig(ctx).providers()
+		Expect(providers).To(HaveKey("google"))
+		Expect(providers["google"].AllowRegistration).To(BeFalse())
+		policy.RegistrationPaused = false
+		Expect(store.SaveAuthPolicy(ctx, policy)).To(Succeed())
+		_, enabled = registrationSettings(ctx)
+		Expect(enabled).To(BeTrue())
+		Expect(readSocialConfig(ctx).providers()["google"].AllowRegistration).To(BeTrue())
+	})
+
 	It("enforces device session limits and dynamic registration/provider toggles", func() {
 		policy := persistence.DefaultAuthPolicy()
 		policy.MaxSessionsPerUser = 1

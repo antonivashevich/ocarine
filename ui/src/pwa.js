@@ -48,17 +48,28 @@ export async function startPwa(
   offer(registration.waiting)
   watch()
   registration.addEventListener('updatefound', watch)
-  let lastCheck = Date.now()
-  document.addEventListener('visibilitychange', () => {
+  let lastCheck = navigator.onLine ? Date.now() : 0
+  let checking = false
+  const checkUpdate = async () => {
     if (
       document.visibilityState !== 'visible' ||
+      checking ||
       !navigator.onLine ||
       Date.now() - lastCheck < 3600000
     )
       return
-    lastCheck = Date.now()
-    registration.update().catch(() => {})
-  })
+    checking = true
+    try {
+      await registration.update()
+      lastCheck = Date.now()
+    } catch {
+      // Retry on the next connectivity or visibility change.
+    } finally {
+      checking = false
+    }
+  }
+  document.addEventListener('visibilitychange', checkUpdate)
+  window.addEventListener('online', checkUpdate)
 }
 
 export function usePwa() {

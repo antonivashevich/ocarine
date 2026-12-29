@@ -223,6 +223,11 @@
 .oc-home-head {
   margin: 0 0 18px;
 }
+.oc-home-head h1 {
+  margin: 0;
+  font-size: inherit;
+}
+.oc-home-head h1,
 .oc-home-head strong {
   min-width: 0;
   overflow: hidden;
@@ -307,14 +312,6 @@
   gap: 7px;
   border: none;
   cursor: pointer;
-}
-.oc-intro button + button {
-  background: #fff1;
-  color: white;
-  width: 48px;
-  border: 1px solid #ffffff30;
-  padding: 0;
-  margin-left: 12px;
 }
 .oc-intro button:enabled:hover {
   background: #ded0ff;
@@ -1342,13 +1339,16 @@ tr:is(:hover, :focus-within) .oc-track-title > button:enabled svg {
   border: 0;
 }
 
-.oc-player:not(.oc-expanded) .oc-track a,
+.oc-player:not(.oc-expanded) .oc-track > span > a,
 .oc-player:not(.oc-expanded) .oc-track > span > span {
   display: block;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   min-height: 0;
+}
+.oc-player:not(.oc-expanded) .oc-track small :is(div, a) {
+  display: inline;
 }
 @media (min-width: 600px) and (max-width: 980px) {
   .oc-player:not(.oc-expanded) .oc-track ul {
@@ -1507,5 +1507,23 @@ tr:is(:hover, :focus-within) .oc-track-title > button:enabled svg {
   .oc-home {
     padding-inline: max(12px, env(safe-area-inset-left))
       max(12px, env(safe-area-inset-right));
+  }
+}
+
+@media (max-width: 599px) {
+  .oc-shell.layout,
+  .oc-shell .list-page .MuiCard-root {
+    min-width: 0;
+  }
+  .oc-shell .list-page > .MuiToolbar-root {
+    flex-wrap: wrap;
+  }
+  .oc-shell .list-page .MuiFormControl-root:has(input[name='title']) {
+    max-width: calc(100vw - 165px);
+    min-width: 0;
+  }
+  .oc-shell .list-page .MuiCard-root > .MuiToolbar-root {
+    max-width: 100%;
+    overflow-x: auto;
   }
 }

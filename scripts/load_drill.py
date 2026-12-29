@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import wave
@@ -120,8 +121,8 @@ def prepare():
                       select 'virtual',1,'.','Virtual',id,998999 from folder where name='.'""")
         db.execute("""with recursive n(i) as (values(0) union all select i+1 from n where i<999),
             ids(x) as (select a.i*1000+b.i from n a cross join n b)
-            insert into media_file(id,path,title,library_id,album_id,artist_id,folder_id,created_at,updated_at,birth_time)
-            select 'v'||x,'Virtual/'||x||'.wav','Track '||x,library_id,'virtual',artist_id,'virtual',created_at,updated_at,birth_time
+            insert into media_file(id,path,title,library_id,album_id,artist_id,folder_id,duration,created_at,updated_at,birth_time)
+            select 'v'||x,'Virtual/'||x||'.wav','Track '||x,library_id,'virtual',artist_id,'virtual',15,created_at,updated_at,birth_time
             from ids cross join (select * from media_file limit 1) where x<998999""")
     check(
         db.execute("select count(*) from media_file").fetchone()[0] == 1000000,
@@ -143,6 +144,7 @@ def measure(ids):
         with urllib.request.urlopen(req) as r:
             check(len(json.load(r)) == 2, "native API")
         for stage in ("raw", "cold", "warm"):
+            retries = []
             pending = set()
             peak_pending = 0
             barrier = threading.Barrier(101, timeout=30)
@@ -163,9 +165,21 @@ def measure(ids):
                 barrier.wait()
                 pending.add(n)
                 start = time.monotonic()
-                with urllib.request.urlopen(
-                    base + "/rest/stream.view?" + query, timeout=90
-                ) as r:
+                for attempt in range(4):
+                    try:
+                        response = urllib.request.urlopen(
+                            base + "/rest/stream.view?" + query, timeout=90
+                        )
+                        break
+                    except urllib.error.HTTPError as error:
+                        error.close()
+                        if error.code != 429 or stage != "cold" or attempt == 3:
+                            raise
+                        delay = int(error.headers["Retry-After"])
+                        check(0 < delay <= 15, "retry delay")
+                        retries.append(n)
+                        time.sleep(delay + n / 50)
+                with response as r:
                     mime = r.headers.get_content_type()
                     check(mime.startswith("audio/"), mime)
                     first = r.read(1)
@@ -228,6 +242,8 @@ def measure(ids):
                 [times[int(len(times) * p) - 1] for p in (0.5, 0.95, 1)]
                 if times
                 else [],
+                "429 retries",
+                len(retries),
                 "peak MiB/CPU%/ffmpeg",
                 peak,
                 "pending",
@@ -261,9 +277,38 @@ def measure(ids):
             )
 
 
+def measure_daily():
+    with serve():
+        token = login("login", "u1")
+        req = urllib.request.Request(
+            base + "/api/pulse/mix",
+            b'{"mode":"daily"}',
+            {"Content-Type": "application/json", "X-ND-Authorization": "Bearer " + token},
+        )
+        times = []
+        for attempt in range(31):
+            started = time.monotonic()
+            with urllib.request.urlopen(req, timeout=60) as response:
+                ids = [row["id"] for row in json.load(response)]
+            elapsed = time.monotonic() - started
+            if attempt == 0:
+                check(len(set(ids)) == 24, "daily mix size")
+                edition = ids
+                print("first daily seconds", elapsed, flush=True)
+            else:
+                check(ids == edition, "daily edition changed")
+                times.append(elapsed)
+        print("repeat daily p95 seconds", sorted(times)[28], flush=True)
+
+
 def main():
+    env.update(
+        ND_TRANSCODING_MAXCONCURRENT=os.getenv("OCARINE_TRANSCODES", "8"),
+        ND_TRANSCODING_MAXCONCURRENTPERUSER=os.getenv("OCARINE_USER_TRANSCODES", "2"),
+    )
     ids = prepare()
     measure(ids)
+    measure_daily()
 
 
 @contextlib.contextmanager

@@ -101,10 +101,10 @@ export default function Explore() {
     <div className="oc-home oc-explore">
       <div className="oc-home-head">
         <div>
-          <strong>
+          <h1>
             <RiCompass3Line size={20} aria-hidden="true" />{' '}
             {t('ocarine.library')}
-          </strong>
+          </h1>
           <p className="oc-explore-sub">{t('ocarine.explore')}</p>
         </div>
         <div className="oc-explore-links">

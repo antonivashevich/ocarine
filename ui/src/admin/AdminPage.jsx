@@ -90,6 +90,7 @@ const AdminPage = () => {
       const updated = await adminFetch('/api/admin/auth-settings', {
         method: 'PUT',
         body: JSON.stringify({
+          registrationPaused: settings.registrationPaused,
           emailRegistrationEnabled: settings.emailRegistrationEnabled,
           googleEnabled: settings.googleEnabled,
           appleEnabled: settings.appleEnabled,
@@ -265,19 +266,41 @@ const AdminPage = () => {
         <form className="oc-admin-card" onSubmit={saveSettings}>
           <h2>{translate('ocarine.admin.accessControls')}</h2>
           {[
+            ['registrationPaused', null, 'ocarine.admin.pauseRegistration'],
             [
               'emailRegistrationEnabled',
               'emailRegistrationConfigured',
               'ocarine.admin.emailRegistration',
             ],
-            ['googleEnabled', 'googleConfigured', 'ocarine.admin.googleLogin'],
-            ['appleEnabled', 'appleConfigured', 'ocarine.admin.appleLogin'],
+            [
+              'googleEnabled',
+              'googleConfigured',
+              'ocarine.admin.googleLogin',
+              'googleRegistrationConfigured',
+            ],
+            [
+              'appleEnabled',
+              'appleConfigured',
+              'ocarine.admin.appleLogin',
+              'appleRegistrationConfigured',
+            ],
             ['requirePrivileged2FA', null, 'ocarine.admin.require2fa'],
             ['botProtectionEnabled', null, 'ocarine.admin.botProtection'],
-          ].map(([key, cfgKey, label]) => (
+          ].map(([key, cfgKey, label, registrationKey]) => (
             <div key={key} className="oc-admin-row">
               <label htmlFor={`oc-setting-${key}`}>
                 {translate(label)}{' '}
+                {cfgKey && settings[cfgKey] && (
+                  <span className="oc-admin-badge">
+                    {translate(
+                      !settings.registrationPaused &&
+                        settings[key] &&
+                        (!registrationKey || settings[registrationKey])
+                        ? 'ocarine.admin.signupOpen'
+                        : 'ocarine.admin.signupClosed',
+                    )}
+                  </span>
+                )}
                 {cfgKey && !settings[cfgKey] && (
                   <span className="oc-admin-badge oc-admin-badge-warn">
                     {translate('ocarine.admin.notConfigured')}

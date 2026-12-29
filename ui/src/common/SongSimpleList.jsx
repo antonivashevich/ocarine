@@ -2,27 +2,26 @@ import React from 'react'
 import PropTypes from 'prop-types'
 import List from '@material-ui/core/List'
 import ListItem from '@material-ui/core/ListItem'
-import ListItemIcon from '@material-ui/core/ListItemIcon'
-import ListItemSecondaryAction from '@material-ui/core/ListItemSecondaryAction'
+import ButtonBase from '@material-ui/core/ButtonBase'
 import ListItemText from '@material-ui/core/ListItemText'
 import { makeStyles } from '@material-ui/core/styles'
 import { sanitizeListRestProps } from 'react-admin'
-import { DurationField, SongContextMenu, RatingField } from './index'
+import { DurationField, SongContextMenu } from './index'
 import { setTrack } from '../actions'
 import { useDispatch } from 'react-redux'
 import { CollectionButton } from './CollectionButton'
-import config from '../config'
 
 const useStyles = makeStyles(
   {
-    link: {
-      textDecoration: 'none',
-      color: 'inherit',
+    listItem: { padding: '8px', gap: 4 },
+    play: {
+      flex: 1,
+      minWidth: 0,
+      textAlign: 'left',
+      justifyContent: 'flex-start',
+      '&:focus-visible': { outline: '2px solid currentColor' },
     },
-    listItem: {
-      padding: '10px',
-      '&&': { paddingRight: 138 },
-    },
+    text: { minWidth: 0, overflowWrap: 'anywhere' },
     title: {
       overflowWrap: 'anywhere',
     },
@@ -33,9 +32,7 @@ const useStyles = makeStyles(
       alignItems: 'flex-start',
       justifyContent: 'space-between',
     },
-    artist: {
-      paddingRight: '30px',
-    },
+    artist: { minWidth: 0, paddingRight: 4 },
     timeStamp: {
       float: 'right',
       color: '#fff',
@@ -43,9 +40,6 @@ const useStyles = makeStyles(
       opacity: 0.6,
       fontSize: '12px',
       padding: '2px',
-    },
-    rightIcon: {
-      top: '26px',
     },
   },
   { name: 'RaSongSimpleList' },
@@ -72,44 +66,36 @@ export const SongSimpleList = ({
         {ids.map(
           (id) =>
             data[id] && (
-              <span key={id} onClick={() => dispatch(setTrack(data[id]))}>
-                <ListItem className={classes.listItem} button={true}>
+              <ListItem key={id} className={classes.listItem}>
+                <ButtonBase
+                  className={classes.play}
+                  onClick={() => dispatch(setTrack(data[id]))}
+                >
                   <ListItemText
+                    component="span"
+                    secondaryTypographyProps={{ component: 'span' }}
+                    className={classes.text}
                     primary={
-                      <div className={classes.title}>{data[id].title}</div>
+                      <span className={classes.title}>{data[id].title}</span>
                     }
                     secondary={
-                      <>
-                        <span className={classes.secondary}>
-                          <span className={classes.artist}>
-                            {data[id].artist}
-                          </span>
-                          <span className={classes.timeStamp}>
-                            <DurationField
-                              record={data[id]}
-                              source={'duration'}
-                            />
-                          </span>
+                      <span className={classes.secondary}>
+                        <span className={classes.artist}>
+                          {data[id].artist}
                         </span>
-                        {config.enableStarRating && (
-                          <RatingField
+                        <span className={classes.timeStamp}>
+                          <DurationField
                             record={data[id]}
-                            source={'rating'}
-                            resource={'song'}
-                            size={'small'}
+                            source={'duration'}
                           />
-                        )}
-                      </>
+                        </span>
+                      </span>
                     }
                   />
-                  <ListItemSecondaryAction className={classes.rightIcon}>
-                    <ListItemIcon>
-                      <CollectionButton record={data[id]} />
-                      <SongContextMenu record={data[id]} visible={true} />
-                    </ListItemIcon>
-                  </ListItemSecondaryAction>
-                </ListItem>
-              </span>
+                </ButtonBase>
+                <CollectionButton record={data[id]} />
+                <SongContextMenu record={data[id]} visible />
+              </ListItem>
             ),
         )}
       </List>

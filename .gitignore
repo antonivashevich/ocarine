@@ -20,6 +20,9 @@ cache/*
 coverage.out
 dist
 music
+!/music/
+/music/*
+!/music/.gitkeep
 music.old
 *.db*
 .gitinfo

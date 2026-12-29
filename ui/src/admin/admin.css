@@ -1,5 +1,9 @@
 .oc-admin-page {
+  box-sizing: border-box;
+  width: 100%;
   max-width: 1120px;
+  min-width: 0;
+  overflow-wrap: anywhere;
   margin: 0 auto;
   padding: 24px 20px 64px;
   color: var(--oc-text, #f3f1f8);
@@ -41,7 +45,7 @@
 }
 
 .oc-admin-tab[aria-selected='true'] {
-  background: var(--oc-accent, #8b5cf6);
+  background: #7242d6;
   border-color: var(--oc-accent, #8b5cf6);
   color: #ffffff;
 }
@@ -144,6 +148,7 @@
 }
 
 .oc-admin-table-wrap {
+  contain: inline-size;
   overflow-x: auto;
 }
 
@@ -194,9 +199,13 @@
 }
 
 .oc-admin-btn-primary {
-  background: var(--oc-accent, #8b5cf6);
+  background: #7242d6;
   border-color: var(--oc-accent, #8b5cf6);
   color: #ffffff;
+}
+
+.oc-admin-btn-primary:hover:not(:disabled) {
+  background: #6838c6;
 }
 
 .oc-admin-btn-danger {

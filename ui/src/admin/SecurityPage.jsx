@@ -172,7 +172,11 @@ const SecurityPage = ({ enrollment = false, onContinue }) => {
   }
 
   return (
-    <main className="oc-admin-page" data-enrollment={enrollment}>
+    <div
+      role={enrollment ? 'main' : undefined}
+      className="oc-admin-page"
+      data-enrollment={enrollment}
+    >
       {!enrollment && <Title subTitle="ocarine.security.title" />}
       <header className="oc-admin-header">
         <h1>{translate('ocarine.security.title')}</h1>
@@ -422,7 +426,7 @@ const SecurityPage = ({ enrollment = false, onContinue }) => {
           </div>
         )}
       </section>
-    </main>
+    </div>
   )
 }
 

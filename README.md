@@ -1,3 +1,9 @@
+## Ocarine · Docker Compose
+
+[Установка на другом хосте и перенос базы](docs/DEPLOYMENT-RU.md)
+
+From the checkout root, run `docker compose up -d --build --wait` and open [Ocarine](http://127.0.0.1:4534/app/). The default music folder is `./music`. See [deployment and local HTTPS](docs/DEPLOYMENT.md) for settings, existing volumes and recovery. The [dedicated Mac stack](docs/MAC-DEPLOYMENT.md) uses a separate database.
+
 <a href="https://www.navidrome.org"><img src="resources/logo-192x192.png" alt="Navidrome logo" title="navidrome" align="right" height="60px" /></a>
 
 # Navidrome Music Server &nbsp;[![Tweet](https://img.shields.io/twitter/url/http/shields.io.svg?style=social)](https://twitter.com/intent/tweet?text=Tired%20of%20paying%20for%20music%20subscriptions%2C%20and%20not%20finding%20what%20you%20really%20like%3F%20Roll%20your%20own%20streaming%20service%21&url=https://navidrome.org&via=navidrome)
